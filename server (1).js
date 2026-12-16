@@ -1,0 +1,199 @@
+// Сервер входа через Telegram-бота. Node 18+, без зависимостей.
+const http = require('http'), crypto = require('crypto'), fs = require('fs');
+const { BOT_TOKEN, TG_API = 'https://api.telegram.org', PORT = 8080,
+  DATA_FILE = './data.json', WEBHOOK_SECRET = crypto.randomBytes(12).toString('hex') } = process.env;
+const PUBLIC_URL = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
+
+// ---- хранилище (файл; на бесплатных хостингах может сбрасываться при перезапуске)
+let db = { users: {}, phones: {}, sessions: {} };
+try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
+const save = () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify(db)); } catch (e) { console.error('save', e.message); } };
+db.msgs = db.msgs || []; db.left = db.left || {};
+const codes = new Map(), hits = new Map();
+// Каталог: id|эмодзи|название|цена в звёздах|тираж (пусто = без лимита). Цены можно менять здесь.
+const GIFTS = `heart|💝|Сердце|10|
+bear|🧸|Мишка|20|
+gift|🎁|Подарок|30|
+rose|🌹|Роза|30|
+cake|🎂|Торт|60|
+bq|💐|Букет|60|
+rocket|🚀|Ракета|70|
+cup|🏆|Кубок|120|
+ring|💍|Кольцо|130|
+gem|💎|Алмаз|140|
+champ|🍾|Шампанское|70|
+torch|🔥|Факел|220|15000
+ice|🍦|Мороженое|220|20000
+dogg|🐕|Пёс в кепке|260|8000
+noodle|🍜|Лапша|220|15000
+liberty|🗽|Статуя|240|10000
+mask|🎭|Маска|300|6000
+lolly|🍭|Леденец|220|25000
+pop|🍡|Эскимо|220|25000
+flam|🦩|Фламинго|220|20000
+stock|🧦|Рождественский носок|220|15000
+lamp|🏮|Фонарь|240|12000
+bag|🎒|Рюкзак|220|15000
+cane|🍬|Карамельная трость|220|20000
+snow|⛄|Снеговик 2025|220|10000
+poo|💩|Какашка|220|20000
+cc|🧁|Капкейк|220|20000
+clov|🍀|Клевер|220|20000
+snake|🐍|Змея|220|15000
+spark|🎇|Бенгальский огонь|220|15000
+jest|🃏|Колпак шута|220|15000
+moon|🌙|Полумесяц|300|8000
+gbh|🍪|Пряничное сердце|220|15000
+saber|⚔️|Световой меч|330|6000
+egg|🐰|Пасхальная корзина|300|8000
+medal|🏅|Медаль|220|20000
+slice|🍰|Торт-кусочек|220|20000`.split('\n').map(l => { const [id, emoji, name, price, total] = l.split('|'); return { id, emoji, name, price: +price, total: +total || 0 }; });
+const GIFT = Object.fromEntries(GIFTS.map(g => [g.id, g]));
+GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] = g.total; });
+const BONUS = 1500, BONUS_TON = 15, PREMIUM_DAYS = 365; // при первом входе (виртуальные, только внутри приложения)
+const addMsg = (from, to, text, gift) => { db.msgs.push({ from, to, text: text || '', gift: gift || '', t: Date.now() }); if (db.msgs.length > 3000) db.msgs.splice(0, 500); };
+const pub = u => ({ phone: u.phone, name: u.name, stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
+const digits = s => String(s || '').replace(/\D/g, '');
+const fmt = p => p.length === 11 ? `+${p[0]} ${p.slice(1, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : '+' + p;
+// Админ: в настройках Render задайте ADMIN_ID (ваш числовой Telegram-id) и ADMIN_PHONE (короткий номер цифрами, 3-6 цифр)
+const ADMIN_ID = process.env.ADMIN_ID, ADMIN_PHONE = digits(process.env.ADMIN_PHONE || '');
+
+const tg = (method, body) => fetch(`${TG_API}/bot${BOT_TOKEN}/${method}`, {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+
+function newPhone(prefix) { // '1' или '7' + 10 цифр, первая из них 2-9
+  for (;;) {
+    const p = prefix + crypto.randomInt(2, 10) + String(crypto.randomInt(0, 1e9)).padStart(9, '0');
+    if (!db.phones[p]) return p;
+  }
+}
+function ensureUser(from) {
+  let u = db.users[from.id];
+  if (!u) u = db.users[from.id] = { id: from.id, name: from.first_name || 'Пользователь', phone: null, stars: 0 };
+  if (ADMIN_ID && String(from.id) === ADMIN_ID && /^\d{3,6}$/.test(ADMIN_PHONE) && u.phone !== ADMIN_PHONE && (!db.phones[ADMIN_PHONE] || db.phones[ADMIN_PHONE] === u.id)) {
+    if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
+  }
+  if (u.phone && u.phone !== ADMIN_PHONE && !/^[17]\d{10}$/.test(u.phone)) { delete db.phones[u.phone]; u.phone = null; } // старый формат
+  save();
+  return u;
+}
+const shown = u => `Ваш номер: ${fmt(u.phone)}\n\nВведите его в приложении. Код входа придёт сюда, в этот чат.`;
+async function onUpdate(up) {
+  const cq = up.callback_query;
+  if (cq && cq.from && /^p:[17]$/.test(cq.data || '')) {
+    const u = ensureUser(cq.from);
+    if (!u.phone) { u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; save(); }
+    await tg('answerCallbackQuery', { callback_query_id: cq.id });
+    return tg('sendMessage', { chat_id: cq.from.id, text: shown(u) });
+  }
+  const m = up.message; if (!m || !m.from || !m.text) return;
+  const u = ensureUser(m.from);
+  if (!/^\/(start|number)/.test(m.text)) return tg('sendMessage', { chat_id: m.chat.id, text: 'Нажмите /start, чтобы получить номер.' });
+  if (u.phone) return tg('sendMessage', { chat_id: m.chat.id, text: shown(u) });
+  return tg('sendMessage', { chat_id: m.chat.id, text: 'Выберите код страны для вашего номера:',
+    reply_markup: { inline_keyboard: [[{ text: '+1', callback_data: 'p:1' }, { text: '+7', callback_data: 'p:7' }]] } });
+}
+
+// ---- HTTP
+const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+  'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization' }); res.end(JSON.stringify(obj)); };
+const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > 10000) { req.destroy(); no(); } }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
+const limited = ip => { const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 60000); h.push(now); hits.set(ip, h); return h.length > 150; };
+
+http.createServer(async (req, res) => {
+  const url = req.url.split('?')[0], ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+  try {
+    if (req.method === 'OPTIONS') return json(res, 204, {});
+    if (url === '/health') return json(res, 200, { ok: true });
+    if (req.method === 'GET' && url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); let h; try { h = fs.readFileSync(__dirname + '/index.html'); } catch { h = PAGE; } return res.end(h); }
+
+    if (req.method === 'POST' && url === '/tg/' + WEBHOOK_SECRET) {
+      if (req.headers['x-telegram-bot-api-secret-token'] !== WEBHOOK_SECRET) return json(res, 403, {});
+      const up = await readBody(req); json(res, 200, { ok: true });
+      return onUpdate(up).catch(e => console.error('update', e.message));
+    }
+    if (limited(ip)) return json(res, 429, { error: 'Слишком много запросов, подождите минуту.' });
+
+    if (req.method === 'POST' && url === '/api/code') {
+      const p = digits((await readBody(req)).phone), tgId = db.phones[p];
+      if (!tgId) return json(res, 404, { error: 'Номер не найден. Получите его у бота командой /start.' });
+      const old = codes.get(p);
+      if (old && Date.now() - old.sent < 60000) return json(res, 429, { error: 'Код уже отправлен. Подождите минуту.' });
+      const code = String(crypto.randomInt(0, 100000)).padStart(5, '0');
+      const r = await tg('sendMessage', { chat_id: tgId, text: `Код входа: ${code}\nНикому его не сообщайте.` });
+      if (!r.ok) return json(res, 502, { error: 'Не удалось отправить код в бота. Напишите боту /start.' });
+      codes.set(p, { code, exp: Date.now() + 300000, tries: 0, sent: Date.now() });
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url === '/api/login') {
+      const b = await readBody(req), p = digits(b.phone), c = codes.get(p);
+      if (!c || Date.now() > c.exp) return json(res, 400, { error: 'Код не запрошен или истёк.' });
+      if (++c.tries > 5) { codes.delete(p); return json(res, 429, { error: 'Слишком много попыток. Запросите новый код.' }); }
+      const a = Buffer.from(String(b.code || '').padEnd(5)), z = Buffer.from(c.code.padEnd(5));
+      if (a.length !== z.length || !crypto.timingSafeEqual(a, z)) return json(res, 401, { error: 'Неверный код.' });
+      codes.delete(p);
+      const token = crypto.randomBytes(24).toString('hex'); db.sessions[token] = db.phones[p]; save();
+      const u = db.users[db.phones[p]];
+      if (u.bonus !== 2) { u.stars = (u.stars || 0) + BONUS - (u.bonus === 1 ? 100 : 0); u.ton = (u.ton || 0) + BONUS_TON; u.premiumUntil = Math.max(u.premiumUntil || 0, Date.now()) + PREMIUM_DAYS * 864e5; u.bonus = 2; save(); }
+      return json(res, 200, { token, user: pub(u) });
+    }
+    // ---- всё ниже требует входа
+    const me = db.users[db.sessions[(req.headers.authorization || '').replace('Bearer ', '')]];
+    if (url.startsWith('/api/') && !me) return json(res, 401, { error: 'Нужен вход.' });
+    const q = new URL(req.url, 'http://x').searchParams;
+    if (req.method === 'GET' && url === '/api/me') return json(res, 200, pub(me));
+    if (req.method === 'GET' && url === '/api/gifts')
+      return json(res, 200, GIFTS.map(g => ({ id: g.id, emoji: g.emoji, name: g.name, price: g.price, total: g.total, left: g.total ? db.left[g.id] : null })));
+    if (req.method === 'POST' && url === '/api/buy') {
+      const b = await readBody(req), g = GIFT[b.gift];
+      if (!g) return json(res, 404, { error: 'Такого подарка нет.' });
+      const to = b.to ? db.phones[digits(b.to)] : me.id;
+      if (!to) return json(res, 404, { error: 'Получатель не найден.' });
+      if (g.total && !(db.left[g.id] > 0)) return json(res, 409, { error: 'Подарок распродан.' });
+      if ((me.stars || 0) < g.price) return json(res, 402, { error: 'Не хватает звёзд.' });
+      me.stars -= g.price; if (g.total) db.left[g.id]--;
+      const tu = db.users[to]; (tu.gifts = tu.gifts || []).push(g.id);
+      if (to !== me.id) addMsg(me.id, to, '', g.id);
+      save(); return json(res, 200, { stars: me.stars });
+    }
+    if (req.method === 'POST' && url === '/api/msg') {
+      const b = await readBody(req), to = db.phones[digits(b.to)], text = String(b.text || '').trim().slice(0, 1000);
+      if (!to) return json(res, 404, { error: 'Получатель не найден.' });
+      if (!text) return json(res, 400, { error: 'Пустое сообщение.' });
+      addMsg(me.id, to, text); save(); return json(res, 200, { ok: true });
+    }
+    if (req.method === 'GET' && url === '/api/chats') {
+      const c = new Map();
+      for (const m of db.msgs) {
+        if (m.from !== me.id && m.to !== me.id) continue;
+        const other = m.from === me.id ? m.to : m.from, u = db.users[other]; if (!u) continue;
+        c.set(other, { phone: u.phone, name: other === me.id ? 'Избранное' : u.name, last: m.text || '🎁 Подарок', t: m.t });
+      }
+      return json(res, 200, [...c.values()].sort((x, y) => y.t - x.t));
+    }
+    if (req.method === 'GET' && url === '/api/msgs') {
+      const o = db.phones[digits(q.get('with'))]; if (!o) return json(res, 404, { error: 'Не найдено.' });
+      const out = db.msgs.filter(m => (m.from === me.id && m.to === o) || (m.from === o && m.to === me.id)).slice(-200)
+        .map(m => ({ me: m.from === me.id, text: m.text, gift: m.gift, t: m.t }));
+      return json(res, 200, { name: o === me.id ? 'Избранное' : db.users[o].name, msgs: out });
+    }
+    json(res, 404, { error: 'Не найдено' });
+  } catch (e) { console.error(e); json(res, 500, { error: 'Ошибка сервера' }); }
+}).listen(PORT, async () => {
+  console.log('listening', PORT);
+  if (BOT_TOKEN && PUBLIC_URL) {
+    const r = await tg('setWebhook', { url: `${PUBLIC_URL}/tg/${WEBHOOK_SECRET}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }).catch(e => ({ error: e.message }));
+    console.log('webhook', JSON.stringify(r));
+  } else console.log('BOT_TOKEN или PUBLIC_URL не заданы: бот не подключён');
+});
+
+const PAGE = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Вход</title>
+<style>body{font:16px system-ui;background:#0e1621;color:#fff;max-width:380px;margin:12vh auto;padding:0 18px}
+input,button{width:100%;padding:14px;margin:8px 0;border-radius:12px;border:1px solid #2b3a4d;background:#17212b;color:#fff;font:inherit;box-sizing:border-box}
+button{background:#2f9bf0;border:0;font-weight:600}#m{color:#9fb3c8;min-height:1.5em}</style>
+<h2>Вход</h2><input id=p inputmode=numeric placeholder="Номер из бота, например +7 912 345 6789"><button onclick=a()>Получить код</button>
+<input id=c inputmode=numeric placeholder="Код из бота" maxlength=5><button onclick=b()>Войти</button><p id=m></p>
+<script>const m=t=>document.getElementById('m').textContent=t,v=i=>document.getElementById(i).value;
+async function q(u,d){const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)});return[r.ok,await r.json()]}
+async function a(){const[o,j]=await q('/api/code',{phone:v('p')});m(o?'Код отправлен в бота.':j.error)}
+async function b(){const[o,j]=await q('/api/login',{phone:v('p'),code:v('c')});if(o){localStorage.token=j.token;m('Вы вошли: '+j.user.name)}else m(j.error)}</script>`;
