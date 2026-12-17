@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "API_BASE_URL", "\"https://YOUR-SERVER.example.com\"")
+        buildConfigField("String", "API_BASE_URL", "\"https://veygram-server.onrender.com\"")
     }
 
     buildFeatures { compose = true; buildConfig = true }
