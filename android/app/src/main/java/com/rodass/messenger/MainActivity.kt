@@ -201,9 +201,9 @@ private fun LoginScreen(
             singleLine = true)
         Spacer(Modifier.height(16.dp))
         Button(onClick = onRequestCode, enabled = !busy && phone.isNotBlank(),
-            Modifier.fillMaxWidth()) { Text("Получить код") }
+            modifier = Modifier.fillMaxWidth()) { Text("Получить код") }
         OutlinedButton(onClick = onLogin, enabled = !busy && phone.isNotBlank() && code.isNotBlank(),
-            Modifier.fillMaxWidth()) { Text("Войти") }
+            modifier = Modifier.fillMaxWidth()) { Text("Войти") }
         Spacer(Modifier.height(12.dp))
         Text(status, color = Muted, fontSize = 13.sp)
     }
