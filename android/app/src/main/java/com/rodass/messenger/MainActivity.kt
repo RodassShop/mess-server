@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,14 +56,17 @@ data class Chat(
     val phone: String,
     val name: String,
     val last: String,
-    val time: Long
+    val time: Long,
+    val userId: String = ""
 )
 
 data class Message(
     val me: Boolean,
     val text: String,
     val gift: String,
-    val time: Long
+    val time: Long,
+    val id: String = "",
+    val edited: Boolean = false
 )
 
 @Composable
@@ -101,6 +105,7 @@ LaunchedEffect(token) {
     var code by remember { mutableStateOf("") }
     var chats by remember { mutableStateOf(listOf<Chat>()) }
     var contacts by remember { mutableStateOf(listOf<Chat>()) }
+    var userResults by remember { mutableStateOf(listOf<Chat>()) }
     var profile by remember { mutableStateOf(JSONObject()) }
     var profileLoading by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<Chat?>(null) }
@@ -183,7 +188,8 @@ LaunchedEffect(token) {
                 o.optString("phone"),
                 o.optString("name", "Пользователь"),
                 o.optString("last"),
-                o.optLong("t")
+                o.optLong("t"),
+                o.optString("id")
             )
         }
     }
@@ -197,8 +203,24 @@ LaunchedEffect(token) {
                 o.optString("phone"),
                 o.optString("name", "Пользователь"),
                 o.optString("last"),
-                o.optLong("t")
+                o.optLong("t"),
+                o.optString("id")
             )
+        }
+    }
+
+    suspend fun searchUsers(query: String) {
+        if (query.trim().length < 2) {
+            userResults = emptyList()
+            return
+        }
+        val result = api("/api/users?q=${java.net.URLEncoder.encode(query.trim(), "UTF-8")}")
+        val arr = result.optJSONArray("_array") ?: JSONArray()
+        userResults = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Chat(o.optString("phone"), o.optString("name", "Пользователь"),
+                if (o.optString("username").isNotBlank()) "@${o.optString("username")}" else "Пользователь Veygram", 0L,
+                o.optString("id"))
         }
     }
 
@@ -213,7 +235,7 @@ LaunchedEffect(token) {
         }
     }
     suspend fun loadMessages(chat: Chat) {
-        val result = api("/api/msgs?with=${chat.phone}")
+        val result = api(if (chat.userId.isNotBlank()) "/api/msgs?withId=${chat.userId}" else "/api/msgs?with=${chat.phone}")
         val arr = result.optJSONArray("msgs") ?: JSONArray()
 
         messages = (0 until arr.length()).map { i ->
@@ -222,7 +244,9 @@ LaunchedEffect(token) {
                 o.optBoolean("me"),
                 o.optString("text"),
                 o.optString("gift"),
-                o.optLong("t")
+                o.optLong("t"),
+                o.optString("id"),
+                o.optBoolean("edited")
             )
         }
     }
@@ -335,6 +359,22 @@ loadProfile()
                     isDark = isDark,
                     onDraft = { draft = it },
                     onBack = { activeChat = null },
+                    onEditMessage = { id, newText ->
+                        scope.launch {
+                            try {
+                                api("/api/msg/edit", JSONObject().put("id", id).put("text", newText))
+                                loadMessages(activeChat ?: return@launch)
+                            } catch (e: Exception) { status = e.message ?: "Не удалось изменить сообщение" }
+                        }
+                    },
+                    onDeleteMessage = { id ->
+                        scope.launch {
+                            try {
+                                api("/api/msg/delete", JSONObject().put("id", id))
+                                loadMessages(activeChat ?: return@launch)
+                            } catch (e: Exception) { status = e.message ?: "Не удалось удалить сообщение" }
+                        }
+                    },
                     onSend = {
                         val target = activeChat ?: return@ChatScreen
                         val text = draft.trim()
@@ -346,6 +386,7 @@ loadProfile()
                                         "/api/msg",
                                         JSONObject()
                                             .put("to", target.phone)
+                                            .put("toId", target.userId)
                                             .put("text", text)
                                     )
                                     draft = ""
@@ -398,6 +439,28 @@ loadProfile()
                             } catch (e: Exception) {
                                 status = e.message ?: "Не удалось добавить контакт"
                             }
+                        }
+                    },
+                    userResults = userResults,
+                    onSearchUsers = { query ->
+                        scope.launch {
+                            try { searchUsers(query) }
+                            catch (e: Exception) { status = e.message ?: "Ошибка поиска" }
+                        }
+                    },
+                    onSaveProfile = { name, username, bio ->
+                        scope.launch {
+                            try {
+                                profile = api("/api/profile", JSONObject().put("name", name).put("username", username).put("bio", bio))
+                                status = "Профиль обновлён"
+                            } catch (e: Exception) { status = e.message ?: "Не удалось сохранить профиль" }
+                        }
+                    },
+                    onLogout = {
+                        scope.launch {
+                            try { api("/api/logout", JSONObject()) } catch (_: Exception) {}
+                            token = ""; activeChat = null; messages = emptyList(); chats = emptyList(); contacts = emptyList()
+                            status = "Вы вышли из аккаунта"
                         }
                     },
                     onOpen = { chat ->
@@ -538,7 +601,11 @@ private fun MainHomeScreen(
     profileLoading: Boolean,
     contacts: List<Chat>,
     onRefreshContacts: () -> Unit,
-    onAddContact: (String) -> Unit
+    onAddContact: (String) -> Unit,
+    userResults: List<Chat>,
+    onSearchUsers: (String) -> Unit,
+    onSaveProfile: (String, String, String) -> Unit,
+    onLogout: () -> Unit
 ) {
     val foreground = if (isDark) Color.White else Color(0xFF172331)
     val secondary = if (isDark) Muted else Color(0xFF748397)
@@ -704,6 +771,8 @@ private fun MainHomeScreen(
                     status = status,
                     onRefresh = onRefreshContacts,
                     onAddContact = onAddContact,
+                    userResults = userResults,
+                    onSearchUsers = onSearchUsers,
                     onOpen = onOpen
                 )
 
@@ -720,7 +789,9 @@ private fun MainHomeScreen(
     loading = profileLoading,
     foreground = foreground,
     secondary = secondary,
-    panel = panel
+    panel = panel,
+    onSave = onSaveProfile,
+    onLogout = onLogout
 )
 
             }
@@ -735,6 +806,8 @@ private fun ContactsScreen(
     status: String,
     onRefresh: () -> Unit,
     onAddContact: (String) -> Unit,
+    userResults: List<Chat>,
+    onSearchUsers: (String) -> Unit,
     onOpen: (Chat) -> Unit
 ) {
     var phone by remember { mutableStateOf("") }
@@ -772,6 +845,15 @@ private fun ContactsScreen(
             singleLine = true,
             placeholder = { Text("Поиск контактов") }
         )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { onSearchUsers(query) }, enabled = query.trim().length >= 2) {
+                Text("Найти пользователей")
+            }
+        }
+        if (userResults.isNotEmpty()) {
+            Text("ПОЛЬЗОВАТЕЛИ", modifier = Modifier.padding(start = 16.dp, top = 4.dp), color = secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            userResults.forEach { user -> ChatRow(user, isDark) { onOpen(user) } }
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -946,8 +1028,13 @@ fun ProfileScreen(
     loading: Boolean,
     foreground: Color,
     secondary: Color,
-    panel: Color
+    panel: Color,
+    onSave: (String, String, String) -> Unit,
+    onLogout: () -> Unit
 ) {
+    var name by remember(profile.optString("name")) { mutableStateOf(profile.optString("name", "Пользователь")) }
+    var username by remember(profile.optString("username")) { mutableStateOf(profile.optString("username")) }
+    var bio by remember(profile.optString("bio")) { mutableStateOf(profile.optString("bio")) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -976,8 +1063,17 @@ fun ProfileScreen(
         )
 
         Text(profile.optString("phone", "Телефон не указан"), color = secondary)
+        if (profile.optString("username").isNotBlank()) Text("@${profile.optString("username")}", color = VeyBlue)
+        if (profile.optString("bio").isNotBlank()) Text(profile.optString("bio"), color = secondary, textAlign = TextAlign.Center)
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
+        OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Имя") }, singleLine = true)
+        OutlinedTextField(username, { username = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Имя пользователя") }, prefix = { Text("@") }, singleLine = true)
+        OutlinedTextField(bio, { bio = it }, modifier = Modifier.fillMaxWidth(), label = { Text("О себе") }, maxLines = 3)
+        Button(onClick = { onSave(name, username, bio) }, modifier = Modifier.fillMaxWidth()) { Text("Сохранить профиль") }
+        TextButton(onClick = onLogout) { Text("Выйти из аккаунта", color = Color(0xFFE05A5A)) }
+
+        Spacer(Modifier.height(12.dp))
 
         ProfileInfo("ID", profile.optString("id", "—"), foreground, secondary)
         ProfileInfo("Stars", profile.optString("stars", "0"), foreground, secondary)
@@ -1143,7 +1239,7 @@ private fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    "Версия 1.0 • Первый этап разработки",
+                    "Версия 0.2.0 • Обновление функций",
                     color = secondary,
                     fontSize = 12.sp
                 )
@@ -1189,8 +1285,12 @@ private fun ChatScreen(
     isDark: Boolean,
     onDraft: (String) -> Unit,
     onBack: () -> Unit,
+    onEditMessage: (String, String) -> Unit,
+    onDeleteMessage: (String) -> Unit,
     onSend: () -> Unit
 ) {
+    var selectedMessage by remember { mutableStateOf<Message?>(null) }
+    var editText by remember { mutableStateOf("") }
     val foreground = if (isDark) Color.White else Color(0xFF172331)
     val secondary = if (isDark) Muted else Color(0xFF748397)
     val panel = if (isDark) DarkPanel else LightPanel
@@ -1252,7 +1352,12 @@ private fun ChatScreen(
                         modifier = Modifier
                             .padding(vertical = 4.dp)
                             .widthIn(max = 300.dp)
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = { if (msg.me && msg.id.isNotBlank()) { selectedMessage = msg; editText = msg.text } }
+                            )
                     ) {
+                        Column {
                         Text(
                             if (msg.gift.isNotBlank()) {
                                 "🎁 ${msg.gift}"
@@ -1265,6 +1370,8 @@ private fun ChatScreen(
                             ),
                             color = foreground
                         )
+                        if (msg.edited) Text("изменено", modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 6.dp), color = secondary, fontSize = 10.sp)
+                        }
                     }
                 }
             }
@@ -1294,5 +1401,20 @@ private fun ChatScreen(
                     .padding(12.dp)
             )
         }
+    }
+    selectedMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { selectedMessage = null },
+            title = { Text("Сообщение") },
+            text = {
+                Column {
+                    OutlinedTextField(editText, { editText = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Изменить текст") })
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { onDeleteMessage(msg.id); selectedMessage = null }) { Text("Удалить сообщение", color = Color(0xFFE05A5A)) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { onEditMessage(msg.id, editText); selectedMessage = null }) { Text("Сохранить") } },
+            dismissButton = { TextButton(onClick = { selectedMessage = null }) { Text("Отмена") } }
+        )
     }
 }

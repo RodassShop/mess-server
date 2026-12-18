@@ -8,7 +8,10 @@ const PUBLIC_URL = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
 let db = { users: {}, phones: {}, sessions: {} };
 try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
 const save = () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify(db)); } catch (e) { console.error('save', e.message); } };
-db.msgs = db.msgs || []; db.left = db.left || {};
+db.users = db.users || {}; db.phones = db.phones || {}; db.sessions = db.sessions || {};
+db.msgs = Array.isArray(db.msgs) ? db.msgs : []; db.left = db.left || {};
+// Stable identifiers let clients edit or delete individual messages.
+db.msgs.forEach(m => { if (!m.id) m.id = crypto.randomUUID(); });
 const codes = new Map(), hits = new Map();
 // Каталог: id|эмодзи|название|цена в звёздах|тираж (пусто = без лимита). Цены можно менять здесь.
 const GIFTS = `heart|💝|Сердце|10|
@@ -51,8 +54,8 @@ slice|🍰|Торт-кусочек|220|20000`.split('\n').map(l => { const [id, 
 const GIFT = Object.fromEntries(GIFTS.map(g => [g.id, g]));
 GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] = g.total; });
 const BONUS = 1500, BONUS_TON = 15, PREMIUM_DAYS = 365; // при первом входе (виртуальные, только внутри приложения)
-const addMsg = (from, to, text, gift) => { db.msgs.push({ from, to, text: text || '', gift: gift || '', t: Date.now() }); if (db.msgs.length > 3000) db.msgs.splice(0, 500); };
-const pub = u => ({ phone: u.phone, name: u.name, stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
+const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); if (db.msgs.length > 3000) db.msgs.splice(0, 500); };
+const pub = u => ({ phone: u.phone, name: u.name, username: u.username || '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
 const digits = s => String(s || '').replace(/\D/g, '');
 const fmt = p => p.length === 11 ? `+${p[0]} ${p.slice(1, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : '+' + p;
 // Админ: в настройках Render задайте ADMIN_ID (ваш числовой Telegram-id) и ADMIN_PHONE (короткий номер цифрами, 3-6 цифр)
@@ -143,6 +146,30 @@ http.createServer(async (req, res) => {
     if (url.startsWith('/api/') && !me) return json(res, 401, { error: 'Нужен вход.' });
     const q = new URL(req.url, 'http://x').searchParams;
     if (req.method === 'GET' && url === '/api/me') return json(res, 200, pub(me));
+    if (req.method === 'POST' && url === '/api/profile') {
+      const b = await readBody(req);
+      const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      const username = String(b.username || '').trim().replace(/^@/, '').toLowerCase();
+      const bio = String(b.bio || '').trim().slice(0, 160);
+      if (!name) return json(res, 400, { error: 'Имя не может быть пустым.' });
+      if (username && !/^[a-z0-9_]{5,32}$/.test(username)) return json(res, 400, { error: 'Никнейм: 5–32 символа, латиница, цифры и _.' });
+      if (username && Object.values(db.users).some(u => String(u.id) !== String(me.id) && (u.username || '').toLowerCase() === username))
+        return json(res, 409, { error: 'Этот никнейм уже занят.' });
+      me.name = name; me.username = username; me.bio = bio; save();
+      return json(res, 200, pub(me));
+    }
+    if (req.method === 'GET' && url === '/api/users') {
+      const term = String(q.get('q') || '').trim().replace(/^@/, '').toLowerCase().slice(0, 64);
+      if (term.length < 2) return json(res, 200, []);
+      const found = Object.values(db.users).filter(u => String(u.id) !== String(me.id) &&
+        ((u.name || '').toLowerCase().includes(term) || (u.username || '').toLowerCase().includes(term) || (digits(term).length > 0 && digits(u.phone).includes(digits(term)))))
+        .slice(0, 50).map(u => ({ id: u.id, name: u.name || 'Пользователь', username: u.username || '', last: '', t: 0 }));
+      return json(res, 200, found);
+    }
+    if (req.method === 'POST' && url === '/api/logout') {
+      const authToken = (req.headers.authorization || '').replace('Bearer ', '');
+      delete db.sessions[authToken]; save(); return json(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && url === '/api/contacts') {
       const contacts = (me.contacts || [])
         .map(id => db.users[id])
@@ -160,6 +187,12 @@ http.createServer(async (req, res) => {
       const u = db.users[id];
       return json(res, 200, { phone: u.phone, name: u.name || 'Пользователь', last: '', t: 0 });
     }
+    if (req.method === 'POST' && url === '/api/contacts/delete') {
+      const b = await readBody(req), id = db.phones[digits(b.phone)];
+      if (!id) return json(res, 404, { error: 'Контакт не найден.' });
+      me.contacts = (me.contacts || []).filter(x => String(x) !== String(id)); save();
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && url === '/api/gifts')
       return json(res, 200, GIFTS.map(g => ({ id: g.id, emoji: g.emoji, name: g.name, price: g.price, total: g.total, left: g.total ? db.left[g.id] : null })));
     if (req.method === 'POST' && url === '/api/buy') {
@@ -175,24 +208,39 @@ http.createServer(async (req, res) => {
       save(); return json(res, 200, { stars: me.stars });
     }
     if (req.method === 'POST' && url === '/api/msg') {
-      const b = await readBody(req), to = db.phones[digits(b.to)], text = String(b.text || '').trim().slice(0, 1000);
+      const b = await readBody(req), to = b.toId ? db.users[String(b.toId)]?.id : db.phones[digits(b.to)], text = String(b.text || '').trim().slice(0, 4000);
       if (!to) return json(res, 404, { error: 'Получатель не найден.' });
       if (!text) return json(res, 400, { error: 'Пустое сообщение.' });
       addMsg(me.id, to, text); save(); return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url === '/api/msg/edit') {
+      const b = await readBody(req), msg = db.msgs.find(m => m.id === String(b.id));
+      const text = String(b.text || '').trim().slice(0, 4000);
+      if (!msg || String(msg.from) !== String(me.id)) return json(res, 404, { error: 'Сообщение не найдено или нельзя изменить.' });
+      if (!text) return json(res, 400, { error: 'Сообщение не может быть пустым.' });
+      if (msg.gift) return json(res, 400, { error: 'Подарки нельзя редактировать.' });
+      msg.text = text; msg.edited = true; msg.editedAt = Date.now(); save();
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url === '/api/msg/delete') {
+      const b = await readBody(req), ids = Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')];
+      const before = db.msgs.length;
+      db.msgs = db.msgs.filter(m => !(ids.includes(String(m.id)) && (String(m.from) === String(me.id) || String(m.to) === String(me.id))));
+      save(); return json(res, 200, { ok: true, deleted: before - db.msgs.length });
     }
     if (req.method === 'GET' && url === '/api/chats') {
       const c = new Map();
       for (const m of db.msgs) {
         if (m.from !== me.id && m.to !== me.id) continue;
         const other = m.from === me.id ? m.to : m.from, u = db.users[other]; if (!u) continue;
-        c.set(other, { phone: u.phone, name: other === me.id ? 'Избранное' : u.name, last: m.text || '🎁 Подарок', t: m.t });
+        c.set(other, { id: u.id, phone: u.phone, name: other === me.id ? 'Избранное' : u.name, last: m.text || '🎁 Подарок', t: m.t });
       }
       return json(res, 200, [...c.values()].sort((x, y) => y.t - x.t));
     }
     if (req.method === 'GET' && url === '/api/msgs') {
-      const o = db.phones[digits(q.get('with'))]; if (!o) return json(res, 404, { error: 'Не найдено.' });
+      const o = q.get('withId') ? db.users[String(q.get('withId'))]?.id : db.phones[digits(q.get('with'))]; if (!o) return json(res, 404, { error: 'Не найдено.' });
       const out = db.msgs.filter(m => (m.from === me.id && m.to === o) || (m.from === o && m.to === me.id)).slice(-200)
-        .map(m => ({ me: m.from === me.id, text: m.text, gift: m.gift, t: m.t }));
+        .map(m => ({ id: m.id, me: String(m.from) === String(me.id), text: m.text, gift: m.gift, edited: !!m.edited, t: m.t }));
       return json(res, 200, { name: o === me.id ? 'Избранное' : db.users[o].name, msgs: out });
     }
     json(res, 404, { error: 'Не найдено' });
