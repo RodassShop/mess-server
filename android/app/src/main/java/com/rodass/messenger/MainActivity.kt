@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -91,12 +92,17 @@ fun VeygramApp() {
     val foreground = if (isDark) Color.White else Color(0xFF172331)
     val secondary = if (isDark) Muted else Color(0xFF748397)
 
-    var token by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
+
+LaunchedEffect(token) {
+    prefs.edit().putString("token", token).apply()
+}
     var phone by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var chats by remember { mutableStateOf(listOf<Chat>()) }
-var profile by remember { mutableStateOf(JSONObject()) }
-var profileLoading by remember { mutableStateOf(false) }
+    var contacts by remember { mutableStateOf(listOf<Chat>()) }
+    var profile by remember { mutableStateOf(JSONObject()) }
+    var profileLoading by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<Chat?>(null) }
     var messages by remember { mutableStateOf(listOf<Message>()) }
     var draft by remember { mutableStateOf("") }
@@ -182,6 +188,20 @@ var profileLoading by remember { mutableStateOf(false) }
         }
     }
 
+    suspend fun loadContacts() {
+        val result = api("/api/contacts")
+        val arr = result.optJSONArray("_array") ?: JSONArray()
+        contacts = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Chat(
+                o.optString("phone"),
+                o.optString("name", "Пользователь"),
+                o.optString("last"),
+                o.optLong("t")
+            )
+        }
+    }
+
     suspend fun loadProfile() {
         profileLoading = true
         try {
@@ -204,6 +224,36 @@ var profileLoading by remember { mutableStateOf(false) }
                 o.optString("gift"),
                 o.optLong("t")
             )
+        }
+    }
+
+    LaunchedEffect(token) {
+        if (token.isNotBlank()) {
+            try {
+                loadChats()
+                loadContacts()
+                loadProfile()
+            } catch (e: Exception) {
+                status = e.message ?: "Не удалось загрузить данные"
+            }
+        }
+    }
+
+    LaunchedEffect(token, activeChat?.phone) {
+        if (token.isNotBlank()) {
+            while (true) {
+                try {
+                    val opened = activeChat
+                    if (opened == null) {
+                        loadChats()
+                    } else {
+                        loadMessages(opened)
+                    }
+                } catch (_: Exception) {
+                    // Temporary network failures are retried on the next poll.
+                }
+                delay(5000)
+            }
         }
     }
 
@@ -329,6 +379,27 @@ loadProfile()
                     },
                     profile = profile,
                     profileLoading = profileLoading,
+                    contacts = contacts,
+                    onRefreshContacts = {
+                        scope.launch {
+                            try {
+                                loadContacts()
+                            } catch (e: Exception) {
+                                status = e.message ?: "Ошибка загрузки контактов"
+                            }
+                        }
+                    },
+                    onAddContact = { contactPhone ->
+                        scope.launch {
+                            try {
+                                api("/api/contacts", JSONObject().put("phone", contactPhone))
+                                loadContacts()
+                                status = "Контакт добавлен"
+                            } catch (e: Exception) {
+                                status = e.message ?: "Не удалось добавить контакт"
+                            }
+                        }
+                    },
                     onOpen = { chat ->
                         scope.launch {
                             activeChat = chat
@@ -462,9 +533,12 @@ private fun MainHomeScreen(
     themeMode: String,
     onTheme: (String) -> Unit,
     onRefresh: () -> Unit,
-onOpen: (Chat) -> Unit,
-profile: JSONObject,
-profileLoading: Boolean
+    onOpen: (Chat) -> Unit,
+    profile: JSONObject,
+    profileLoading: Boolean,
+    contacts: List<Chat>,
+    onRefreshContacts: () -> Unit,
+    onAddContact: (String) -> Unit
 ) {
     val foreground = if (isDark) Color.White else Color(0xFF172331)
     val secondary = if (isDark) Muted else Color(0xFF748397)
@@ -624,12 +698,13 @@ profileLoading: Boolean
                     }
                 }
 
-                "Контакты" -> SimpleSection(
-                    title = "Контакты",
-                    subtitle = "Ваши контакты появятся здесь",
-                    symbol = "♙",
-                    foreground = foreground,
-                    secondary = secondary
+                "Контакты" -> ContactsScreen(
+                    contacts = contacts,
+                    isDark = isDark,
+                    status = status,
+                    onRefresh = onRefreshContacts,
+                    onAddContact = onAddContact,
+                    onOpen = onOpen
                 )
 
                 "Настройки" -> SettingsScreen(
@@ -640,7 +715,7 @@ profileLoading: Boolean
                     secondary = secondary,
                     panel = panel
                 )
-"Профиль" -> ProfileScreen(
+                "Профиль" -> ProfileScreen(
     profile = profile,
     loading = profileLoading,
     foreground = foreground,
@@ -648,6 +723,96 @@ profileLoading: Boolean
     panel = panel
 )
 
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactsScreen(
+    contacts: List<Chat>,
+    isDark: Boolean,
+    status: String,
+    onRefresh: () -> Unit,
+    onAddContact: (String) -> Unit,
+    onOpen: (Chat) -> Unit
+) {
+    var phone by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+    val filtered = contacts.filter {
+        it.name.contains(query, ignoreCase = true) ||
+            it.phone.contains(query, ignoreCase = true)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Контакты",
+                modifier = Modifier.weight(1f),
+                color = foreground,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "↻",
+                color = VeyBlue,
+                fontSize = 25.sp,
+                modifier = Modifier.clickable { onRefresh() }.padding(8.dp)
+            )
+        }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            singleLine = true,
+            placeholder = { Text("Поиск контактов") }
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                placeholder = { Text("Номер пользователя") }
+            )
+            TextButton(
+                onClick = {
+                    if (phone.isNotBlank()) {
+                        onAddContact(phone.trim())
+                        phone = ""
+                    }
+                },
+                enabled = phone.isNotBlank()
+            ) { Text("Добавить") }
+        }
+        if (status.isNotBlank()) {
+            Text(
+                status,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                color = secondary,
+                fontSize = 12.sp
+            )
+        }
+        if (filtered.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    if (contacts.isEmpty()) "Контактов пока нет" else "Ничего не найдено",
+                    color = secondary
+                )
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(filtered) { contact ->
+                    ChatRow(contact, isDark) { onOpen(contact) }
+                }
             }
         }
     }

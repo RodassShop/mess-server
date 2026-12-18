@@ -70,6 +70,7 @@ function newPhone(prefix) { // '1' или '7' + 10 цифр, первая из �
 function ensureUser(from) {
   let u = db.users[from.id];
   if (!u) u = db.users[from.id] = { id: from.id, name: from.first_name || 'Пользователь', phone: null, stars: 0 };
+  u.contacts = Array.isArray(u.contacts) ? u.contacts : [];
   if (ADMIN_ID && String(from.id) === ADMIN_ID && /^\d{3,6}$/.test(ADMIN_PHONE) && u.phone !== ADMIN_PHONE && (!db.phones[ADMIN_PHONE] || db.phones[ADMIN_PHONE] === u.id)) {
     if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
   }
@@ -142,6 +143,23 @@ http.createServer(async (req, res) => {
     if (url.startsWith('/api/') && !me) return json(res, 401, { error: 'Нужен вход.' });
     const q = new URL(req.url, 'http://x').searchParams;
     if (req.method === 'GET' && url === '/api/me') return json(res, 200, pub(me));
+    if (req.method === 'GET' && url === '/api/contacts') {
+      const contacts = (me.contacts || [])
+        .map(id => db.users[id])
+        .filter(u => u && u.phone)
+        .map(u => ({ phone: u.phone, name: u.name || 'Пользователь', last: '', t: 0 }));
+      return json(res, 200, contacts);
+    }
+    if (req.method === 'POST' && url === '/api/contacts') {
+      const b = await readBody(req), phone = digits(b.phone), id = db.phones[phone];
+      if (!id) return json(res, 404, { error: 'Пользователь с таким номером не найден.' });
+      if (String(id) === String(me.id)) return json(res, 400, { error: 'Нельзя добавить себя в контакты.' });
+      me.contacts = Array.isArray(me.contacts) ? me.contacts : [];
+      if (!me.contacts.some(x => String(x) === String(id))) me.contacts.push(id);
+      save();
+      const u = db.users[id];
+      return json(res, 200, { phone: u.phone, name: u.name || 'Пользователь', last: '', t: 0 });
+    }
     if (req.method === 'GET' && url === '/api/gifts')
       return json(res, 200, GIFTS.map(g => ({ id: g.id, emoji: g.emoji, name: g.name, price: g.price, total: g.total, left: g.total ? db.left[g.id] : null })));
     if (req.method === 'POST' && url === '/api/buy') {
