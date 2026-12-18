@@ -327,6 +327,8 @@ loadProfile()
                             }
                         }
                     },
+                    profile = profile,
+                    profileLoading = profileLoading,
                     onOpen = { chat ->
                         scope.launch {
                             activeChat = chat
@@ -460,7 +462,9 @@ private fun MainHomeScreen(
     themeMode: String,
     onTheme: (String) -> Unit,
     onRefresh: () -> Unit,
-    onOpen: (Chat) -> Unit
+onOpen: (Chat) -> Unit,
+profile: JSONObject,
+profileLoading: Boolean
 ) {
     val foreground = if (isDark) Color.White else Color(0xFF172331)
     val secondary = if (isDark) Muted else Color(0xFF748397)
