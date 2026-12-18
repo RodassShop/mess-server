@@ -95,6 +95,8 @@ fun VeygramApp() {
     var phone by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var chats by remember { mutableStateOf(listOf<Chat>()) }
+var profile by remember { mutableStateOf(JSONObject()) }
+var profileLoading by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<Chat?>(null) }
     var messages by remember { mutableStateOf(listOf<Message>()) }
     var draft by remember { mutableStateOf("") }
@@ -180,6 +182,16 @@ fun VeygramApp() {
         }
     }
 
+    suspend fun loadProfile() {
+        profileLoading = true
+        try {
+            profile = api("/api/me")
+        } catch (e: Exception) {
+            status = e.message ?: "Ошибка загрузки профиля"
+        } finally {
+            profileLoading = false
+        }
+    }
     suspend fun loadMessages(chat: Chat) {
         val result = api("/api/msgs?with=${chat.phone}")
         val arr = result.optJSONArray("msgs") ?: JSONArray()
@@ -257,6 +269,7 @@ fun VeygramApp() {
                                 token = result.getString("token")
                                 status = "Вход выполнен"
                                 loadChats()
+loadProfile()
                             } catch (e: Exception) {
                                 status = e.message ?: "Не удалось войти"
                             }
@@ -468,8 +481,8 @@ private fun MainHomeScreen(
                 val tabs = listOf(
                     Triple("Чаты", "▤", "Чаты"),
                     Triple("Контакты", "♙", "Контакты"),
-                    Triple("Звонки", "☎", "Звонки"),
-                    Triple("Настройки", "⚙", "Настройки")
+                    Triple("Настройки", "⚙", "Настройки"),
+                    Triple("Профиль", "♙", "Профиль")
                 )
 
                 tabs.forEach { tab ->
@@ -615,14 +628,6 @@ private fun MainHomeScreen(
                     secondary = secondary
                 )
 
-                "Звонки" -> SimpleSection(
-                    title = "Звонки",
-                    subtitle = "История звонков появится здесь",
-                    symbol = "☎",
-                    foreground = foreground,
-                    secondary = secondary
-                )
-
                 "Настройки" -> SettingsScreen(
                     isDark = isDark,
                     themeMode = themeMode,
@@ -631,6 +636,14 @@ private fun MainHomeScreen(
                     secondary = secondary,
                     panel = panel
                 )
+"Профиль" -> ProfileScreen(
+    profile = profile,
+    loading = profileLoading,
+    foreground = foreground,
+    secondary = secondary,
+    panel = panel
+)
+
             }
         }
     }
@@ -758,6 +771,74 @@ private fun formatChatTime(time: Long): String {
     }
 }
 
+@Composable
+fun ProfileScreen(
+    profile: JSONObject,
+    loading: Boolean,
+    foreground: Color,
+    secondary: Color,
+    panel: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(panel)
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(30.dp))
+
+        Box(
+            modifier = Modifier
+                .size(100.dp)
+                .background(Color(0xFF7655D9), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("V", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            profile.optString("name", "Пользователь"),
+            color = foreground,
+            fontSize = 25.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(profile.optString("phone", "Телефон не указан"), color = secondary)
+
+        Spacer(Modifier.height(28.dp))
+
+        ProfileInfo("ID", profile.optString("id", "—"), foreground, secondary)
+        ProfileInfo("Stars", profile.optString("stars", "0"), foreground, secondary)
+        ProfileInfo("TON", profile.optString("ton", "0"), foreground, secondary)
+        ProfileInfo(
+            "Premium",
+            if (profile.optLong("premium") > 0) "Активен" else "Не активен",
+            foreground,
+            secondary
+        )
+
+        if (loading) CircularProgressIndicator()
+    }
+}
+
+@Composable
+fun ProfileInfo(
+    title: String,
+    value: String,
+    foreground: Color,
+    secondary: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(title, color = secondary, fontSize = 16.sp)
+        Text(value, color = foreground, fontSize = 16.sp)
+    }
+}
 @Composable
 private fun SimpleSection(
     title: String,

@@ -1,0 +1,1048 @@
+package com.rodass.messenger
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val VeyBlue = Color(0xFF399BFA)
+private val DarkBg = Color(0xFF101820)
+private val DarkPanel = Color(0xFF192633)
+private val LightBg = Color(0xFFF4F7FB)
+private val LightPanel = Color.White
+private val Muted = Color(0xFF91A4B8)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { VeygramApp() }
+    }
+}
+
+data class Chat(
+    val phone: String,
+    val name: String,
+    val last: String,
+    val time: Long
+)
+
+data class Message(
+    val me: Boolean,
+    val text: String,
+    val gift: String,
+    val time: Long
+)
+
+@Composable
+fun VeygramApp() {
+    val context = LocalContext.current
+    val prefs = remember {
+        context.getSharedPreferences("veygram_settings", 0)
+    }
+
+    var themeMode by remember {
+        mutableStateOf(prefs.getString("theme", "dark") ?: "dark")
+    }
+
+    LaunchedEffect(themeMode) {
+        prefs.edit().putString("theme", themeMode).apply()
+    }
+
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = when (themeMode) {
+        "light" -> false
+        "system" -> systemDark
+        else -> true
+    }
+
+    val bg = if (isDark) DarkBg else LightBg
+    val panel = if (isDark) DarkPanel else LightPanel
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+
+    var token by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var chats by remember { mutableStateOf(listOf<Chat>()) }
+    var activeChat by remember { mutableStateOf<Chat?>(null) }
+    var messages by remember { mutableStateOf(listOf<Message>()) }
+    var draft by remember { mutableStateOf("") }
+    var status by remember {
+        mutableStateOf("Введите номер, который выдали в Telegram-боте.")
+    }
+    var busy by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf("Чаты") }
+    var search by remember { mutableStateOf("") }
+
+    val scope = rememberCoroutineScope()
+
+    suspend fun api(
+        path: String,
+        body: JSONObject? = null,
+        auth: String = token
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val base = BuildConfig.API_BASE_URL.trimEnd('/')
+        require(!base.contains("YOUR-SERVER")) {
+            "Сначала укажите адрес сервера в app/build.gradle.kts"
+        }
+
+        val conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = if (body == null) "GET" else "POST"
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/json")
+
+            if (auth.isNotBlank()) {
+                setRequestProperty("Authorization", "Bearer $auth")
+            }
+
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                outputStream.use {
+                    it.write(body.toString().toByteArray())
+                }
+            }
+        }
+
+        try {
+            val stream = if (conn.responseCode in 200..299) {
+                conn.inputStream
+            } else {
+                conn.errorStream
+            }
+
+            val response = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+            val parsed = JSONTokener(response.ifBlank { "{}" }).nextValue()
+
+            val result = when (parsed) {
+                is JSONObject -> parsed
+                is JSONArray -> JSONObject().put("_array", parsed)
+                else -> JSONObject()
+            }
+
+            if (result.optString("error").isNotBlank()) {
+                error(result.getString("error"))
+            }
+
+            result
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    suspend fun loadChats() {
+        val result = api("/api/chats")
+        val arr = result.optJSONArray("_array")
+            ?: result.optJSONArray("chats")
+            ?: result.optJSONArray("data")
+            ?: JSONArray()
+
+        chats = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Chat(
+                o.optString("phone"),
+                o.optString("name", "Пользователь"),
+                o.optString("last"),
+                o.optLong("t")
+            )
+        }
+    }
+
+    suspend fun loadMessages(chat: Chat) {
+        val result = api("/api/msgs?with=${chat.phone}")
+        val arr = result.optJSONArray("msgs") ?: JSONArray()
+
+        messages = (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Message(
+                o.optBoolean("me"),
+                o.optString("text"),
+                o.optString("gift"),
+                o.optLong("t")
+            )
+        }
+    }
+
+    MaterialTheme(
+        colorScheme = if (isDark) {
+            darkColorScheme(
+                primary = VeyBlue,
+                background = bg,
+                surface = panel,
+                onBackground = foreground,
+                onSurface = foreground
+            )
+        } else {
+            lightColorScheme(
+                primary = VeyBlue,
+                background = bg,
+                surface = panel,
+                onBackground = foreground,
+                onSurface = foreground
+            )
+        }
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = bg
+        ) {
+            when {
+                token.isBlank() -> LoginScreen(
+                    phone = phone,
+                    onPhone = { phone = it },
+                    code = code,
+                    onCode = { code = it },
+                    status = status,
+                    busy = busy,
+                    isDark = isDark,
+                    onRequestCode = {
+                        scope.launch {
+                            busy = true
+                            status = try {
+                                api(
+                                    "/api/code",
+                                    JSONObject().put("phone", phone),
+                                    auth = ""
+                                )
+                                "Код отправлен. Проверьте чат с ботом."
+                            } catch (e: Exception) {
+                                e.message ?: "Ошибка запроса"
+                            }
+                            busy = false
+                        }
+                    },
+                    onLogin = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                val result = api(
+                                    "/api/login",
+                                    JSONObject()
+                                        .put("phone", phone)
+                                        .put("code", code),
+                                    auth = ""
+                                )
+                                token = result.getString("token")
+                                status = "Вход выполнен"
+                                loadChats()
+                            } catch (e: Exception) {
+                                status = e.message ?: "Не удалось войти"
+                            }
+                            busy = false
+                        }
+                    }
+                )
+
+                activeChat != null -> ChatScreen(
+                    chat = activeChat!!,
+                    messages = messages,
+                    draft = draft,
+                    isDark = isDark,
+                    onDraft = { draft = it },
+                    onBack = { activeChat = null },
+                    onSend = {
+                        val target = activeChat ?: return@ChatScreen
+                        val text = draft.trim()
+
+                        if (text.isNotEmpty()) {
+                            scope.launch {
+                                try {
+                                    api(
+                                        "/api/msg",
+                                        JSONObject()
+                                            .put("to", target.phone)
+                                            .put("text", text)
+                                    )
+                                    draft = ""
+                                    loadMessages(target)
+                                } catch (e: Exception) {
+                                    status = e.message ?: "Ошибка отправки"
+                                }
+                            }
+                        }
+                    }
+                )
+
+                else -> MainHomeScreen(
+                    chats = chats,
+                    search = search,
+                    onSearch = { search = it },
+                    selectedTab = selectedTab,
+                    onTab = { selectedTab = it },
+                    status = status,
+                    isDark = isDark,
+                    themeMode = themeMode,
+                    onTheme = { themeMode = it },
+                    onRefresh = {
+                        scope.launch {
+                            try {
+                                loadChats()
+                            } catch (e: Exception) {
+                                status = e.message ?: "Ошибка загрузки"
+                            }
+                        }
+                    },
+                    onOpen = { chat ->
+                        scope.launch {
+                            activeChat = chat
+                            try {
+                                loadMessages(chat)
+                            } catch (e: Exception) {
+                                status = e.message ?: "Ошибка загрузки"
+                            }
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandLogo(size: Int = 46) {
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .background(
+                VeyBlue,
+                RoundedCornerShape((size / 3).dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            "V",
+            color = Color.White,
+            fontSize = (size * 0.62).sp,
+            fontWeight = FontWeight.Black
+        )
+    }
+}
+
+@Composable
+private fun LoginScreen(
+    phone: String,
+    onPhone: (String) -> Unit,
+    code: String,
+    onCode: (String) -> Unit,
+    status: String,
+    busy: Boolean,
+    isDark: Boolean,
+    onRequestCode: () -> Unit,
+    onLogin: () -> Unit
+) {
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(26.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        BrandLogo(64)
+        Spacer(Modifier.height(18.dp))
+
+        Text(
+            "Veygram",
+            color = foreground,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            "Общение без границ",
+            color = secondary,
+            fontSize = 15.sp
+        )
+
+        Spacer(Modifier.height(36.dp))
+
+        OutlinedTextField(
+            value = phone,
+            onValueChange = onPhone,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Номер телефона") },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Phone
+            ),
+            singleLine = true
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = code,
+            onValueChange = onCode,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Код подтверждения") },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
+            singleLine = true
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        Button(
+            onClick = onRequestCode,
+            enabled = !busy && phone.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Получить код")
+        }
+
+        OutlinedButton(
+            onClick = onLogin,
+            enabled = !busy && phone.isNotBlank() && code.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Войти")
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(status, color = secondary, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun MainHomeScreen(
+    chats: List<Chat>,
+    search: String,
+    onSearch: (String) -> Unit,
+    selectedTab: String,
+    onTab: (String) -> Unit,
+    status: String,
+    isDark: Boolean,
+    themeMode: String,
+    onTheme: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onOpen: (Chat) -> Unit
+) {
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+    val panel = if (isDark) DarkPanel else LightPanel
+
+    val filteredChats = chats.filter {
+        it.name.contains(search, ignoreCase = true) ||
+            it.last.contains(search, ignoreCase = true) ||
+            it.phone.contains(search, ignoreCase = true)
+    }
+
+    Scaffold(
+        containerColor = if (isDark) DarkBg else LightBg,
+        bottomBar = {
+            NavigationBar(
+                containerColor = panel
+            ) {
+                val tabs = listOf(
+                    Triple("Чаты", "▤", "Чаты"),
+                    Triple("Контакты", "♙", "Контакты"),
+                    Triple("Звонки", "☎", "Звонки"),
+                    Triple("Настройки", "⚙", "Настройки")
+                )
+
+                tabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab.first,
+                        onClick = { onTab(tab.first) },
+                        icon = {
+                            Text(
+                                tab.second,
+                                fontSize = 22.sp,
+                                color = if (selectedTab == tab.first) {
+                                    VeyBlue
+                                } else secondary
+                            )
+                        },
+                        label = {
+                            Text(tab.third, fontSize = 10.sp)
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = VeyBlue,
+                            selectedTextColor = VeyBlue,
+                            indicatorColor = VeyBlue.copy(alpha = 0.12f)
+                        )
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            when (selectedTab) {
+                "Чаты" -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BrandLogo(42)
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp)
+                        ) {
+                            Text(
+                                "Veygram",
+                                color = foreground,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Ваши сообщения",
+                                color = secondary,
+                                fontSize = 12.sp
+                            )
+                        }
+
+                        Text(
+                            "↻",
+                            color = VeyBlue,
+                            fontSize = 28.sp,
+                            modifier = Modifier.clickable {
+                                onRefresh()
+                            }
+                        )
+                    }
+
+                    SearchField(
+                        value = search,
+                        onValueChange = onSearch,
+                        isDark = isDark
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    if (filteredChats.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text("✉", fontSize = 54.sp)
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    if (search.isBlank()) {
+                                        "Пока нет переписок"
+                                    } else {
+                                        "Ничего не найдено"
+                                    },
+                                    color = foreground,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp
+                                )
+                                Text(
+                                    if (search.isBlank()) {
+                                        "Когда появятся сообщения, они будут здесь"
+                                    } else {
+                                        "Попробуйте изменить запрос"
+                                    },
+                                    color = secondary,
+                                    fontSize = 13.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                                if (status.isNotBlank()) {
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        status,
+                                        color = secondary,
+                                        fontSize = 11.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            items(filteredChats) { chat ->
+                                ChatRow(
+                                    chat = chat,
+                                    isDark = isDark,
+                                    onClick = { onOpen(chat) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                "Контакты" -> SimpleSection(
+                    title = "Контакты",
+                    subtitle = "Ваши контакты появятся здесь",
+                    symbol = "♙",
+                    foreground = foreground,
+                    secondary = secondary
+                )
+
+                "Звонки" -> SimpleSection(
+                    title = "Звонки",
+                    subtitle = "История звонков появится здесь",
+                    symbol = "☎",
+                    foreground = foreground,
+                    secondary = secondary
+                )
+
+                "Настройки" -> SettingsScreen(
+                    isDark = isDark,
+                    themeMode = themeMode,
+                    onTheme = onTheme,
+                    foreground = foreground,
+                    secondary = secondary,
+                    panel = panel
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    isDark: Boolean
+) {
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(
+                if (isDark) DarkPanel else Color(0xFFE8EEF5),
+                RoundedCornerShape(15.dp)
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("⌕", color = secondary, fontSize = 23.sp)
+        Spacer(Modifier.width(10.dp))
+
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            textStyle = LocalTextStyle.current.copy(
+                color = foreground,
+                fontSize = 15.sp
+            ),
+            decorationBox = { inner ->
+                if (value.isEmpty()) {
+                    Text("Поиск", color = secondary, fontSize = 15.sp)
+                }
+                inner()
+            }
+        )
+    }
+}
+
+@Composable
+private fun ChatRow(
+    chat: Chat,
+    isDark: Boolean,
+    onClick: () -> Unit
+) {
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .background(
+                    VeyBlue.copy(alpha = 0.18f),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                chat.name.take(1).uppercase(),
+                color = VeyBlue,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 13.dp)
+        ) {
+            Text(
+                chat.name,
+                color = foreground,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                chat.last.ifBlank { "Нет сообщений" },
+                color = secondary,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Text(
+            formatChatTime(chat.time),
+            color = secondary,
+            fontSize = 11.sp
+        )
+    }
+
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 82.dp),
+        color = if (isDark) DarkPanel else Color(0xFFE7ECF2),
+        thickness = 0.6.dp
+    )
+}
+
+private fun formatChatTime(time: Long): String {
+    if (time <= 0L) return ""
+    return try {
+        val millis = if (time < 1000000000000L) time * 1000 else time
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+    } catch (_: Exception) {
+        ""
+    }
+}
+
+@Composable
+private fun SimpleSection(
+    title: String,
+    subtitle: String,
+    symbol: String,
+    foreground: Color,
+    secondary: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            title,
+            color = foreground,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(30.dp))
+        Text(symbol, color = VeyBlue, fontSize = 58.sp)
+        Spacer(Modifier.height(12.dp))
+        Text(subtitle, color = secondary, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    isDark: Boolean,
+    themeMode: String,
+    onTheme: (String) -> Unit,
+    foreground: Color,
+    secondary: Color,
+    panel: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+    ) {
+        Text(
+            "Настройки",
+            color = foreground,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BrandLogo(48)
+            Column(Modifier.padding(start = 14.dp)) {
+                Text(
+                    "Veygram",
+                    color = foreground,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                Text(
+                    "Настройте приложение под себя",
+                    color = secondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(30.dp))
+
+        Text(
+            "ВНЕШНИЙ ВИД",
+            color = secondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = panel),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    "Тема оформления",
+                    color = foreground,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(12.dp))
+
+                ThemeChoice(
+                    title = "Системная",
+                    selected = themeMode == "system",
+                    onClick = { onTheme("system") }
+                )
+                ThemeChoice(
+                    title = "Светлая",
+                    selected = themeMode == "light",
+                    onClick = { onTheme("light") }
+                )
+                ThemeChoice(
+                    title = "Тёмная",
+                    selected = themeMode == "dark",
+                    onClick = { onTheme("dark") }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Text(
+            "О ПРИЛОЖЕНИИ",
+            color = secondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(10.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = panel),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    "Veygram",
+                    color = foreground,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Версия 1.0 • Первый этап разработки",
+                    color = secondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeChoice(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 14.sp
+        )
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = VeyBlue
+            )
+        )
+    }
+}
+
+@Composable
+private fun ChatScreen(
+    chat: Chat,
+    messages: List<Message>,
+    draft: String,
+    isDark: Boolean,
+    onDraft: (String) -> Unit,
+    onBack: () -> Unit,
+    onSend: () -> Unit
+) {
+    val foreground = if (isDark) Color.White else Color(0xFF172331)
+    val secondary = if (isDark) Muted else Color(0xFF748397)
+    val panel = if (isDark) DarkPanel else LightPanel
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(panel)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "‹",
+                color = VeyBlue,
+                fontSize = 34.sp,
+                modifier = Modifier
+                    .clickable { onBack() }
+                    .padding(horizontal = 10.dp)
+            )
+
+            Column {
+                Text(
+                    chat.name,
+                    color = foreground,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    chat.phone,
+                    color = secondary,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(12.dp),
+            reverseLayout = true
+        ) {
+            items(messages.reversed()) { msg ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (msg.me) {
+                        Arrangement.End
+                    } else {
+                        Arrangement.Start
+                    }
+                ) {
+                    Surface(
+                        color = if (msg.me) {
+                            Color(0xFF245B83)
+                        } else {
+                            panel
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .padding(vertical = 4.dp)
+                            .widthIn(max = 300.dp)
+                    ) {
+                        Text(
+                            if (msg.gift.isNotBlank()) {
+                                "🎁 ${msg.gift}"
+                            } else {
+                                msg.text
+                            },
+                            modifier = Modifier.padding(
+                                horizontal = 14.dp,
+                                vertical = 10.dp
+                            ),
+                            color = foreground
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(panel)
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = onDraft,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Сообщение…") },
+                maxLines = 4
+            )
+
+            Text(
+                "➤",
+                color = VeyBlue,
+                fontSize = 25.sp,
+                modifier = Modifier
+                    .clickable { onSend() }
+                    .padding(12.dp)
+            )
+        }
+    }
+}
