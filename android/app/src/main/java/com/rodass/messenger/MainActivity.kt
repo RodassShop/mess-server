@@ -1278,6 +1278,7 @@ private fun ThemeChoice(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun ChatScreen(
     chat: Chat,
     messages: List<Message>,
