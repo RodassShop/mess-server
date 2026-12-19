@@ -61,6 +61,79 @@ const fmt = p => p.length === 11 ? `+${p[0]} ${p.slice(1, 4)} ${p.slice(4, 7)} $
 // Админ: в настройках Render задайте ADMIN_ID (ваш числовой Telegram-id) и ADMIN_PHONE (короткий номер цифрами, 3-6 цифр)
 const ADMIN_ID = process.env.ADMIN_ID, ADMIN_PHONE = digits(process.env.ADMIN_PHONE || '');
 
+
+const ADMIN_BOT_TOKEN = process.env.ADMIN_BOT_TOKEN;
+const ADMIN_WEBHOOK_SECRET = process.env.ADMIN_WEBHOOK_SECRET || crypto.randomBytes(24).toString('hex');
+const adminTg = (method, body) => fetch(TG_API + '/bot' + ADMIN_BOT_TOKEN + '/' + method, {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+}).then(r => r.json());
+
+async function onAdminUpdate(up) {
+  const m = up.message || up.callback_query?.message;
+  const from = up.message?.from || up.callback_query?.from;
+  if (!m || !from) return;
+  const chat = m.chat.id;
+  const send = text => adminTg('sendMessage', { chat_id: chat, text });
+  if (!ADMIN_ID || String(from.id) !== String(ADMIN_ID)) return send('⛔ Доступ запрещён.');
+  const p = String(m.text || '').trim().split(/\\s+/);
+  const cmd = (p[0] || '').split('@')[0].toLowerCase();
+
+  if (cmd === '/start' || cmd === '/help') return send(
+    '🛠 VEYGRAM ADMIN\\n\\n/stats — статистика\\n/users — пользователи\\n/users текст — поиск\\n/user ID — карточка\\n/balance ID STARS TON — изменить баланс'
+  );
+
+  if (cmd === '/stats') {
+    const u = Object.values(db.users);
+    return send('📊 VEYGRAM\\nПользователи: ' + u.length +
+      '\\nPremium: ' + u.filter(x => Number(x.premiumUntil) > Date.now()).length +
+      '\\nStars: ' + u.reduce((n,x) => n + (Number(x.stars)||0), 0) +
+      '\\nTON: ' + u.reduce((n,x) => n + (Number(x.ton)||0), 0) +
+      '\\nПодарков в каталоге: ' + Object.keys(GIFT).length +
+      '\\nСообщений: ' + db.msgs.length);
+  }
+
+  if (cmd === '/users') {
+    const term = p.slice(1).join(' ').replace(/^@/, '').toLowerCase();
+    const list = Object.values(db.users).filter(u => !term ||
+      String(u.id).includes(term) ||
+      String(u.name || '').toLowerCase().includes(term) ||
+      String(u.username || '').toLowerCase().includes(term) ||
+      digits(u.phone).includes(digits(term))).slice(-20).reverse();
+    if (!list.length) return send('Пользователи не найдены.');
+    return send('👥 ПОЛЬЗОВАТЕЛИ\\n\\n' + list.map(u =>
+      (u.name || 'Пользователь') + '\\nID: ' + u.id +
+      '\\nТелефон: ' + (u.phone || '—') +
+      '\\nStars: ' + (Number(u.stars)||0) +
+      ' | TON: ' + (Number(u.ton)||0)
+    ).join('\\n\\n'));
+  }
+
+  if (cmd === '/user') {
+    const u = db.users[String(p[1] || '')];
+    if (!u) return send('Пользователь не найден. Формат: /user ID');
+    return send('👤 ПОЛЬЗОВАТЕЛЬ\\nИмя: ' + (u.name || '—') +
+      '\\nID: ' + u.id + '\\nТелефон: ' + (u.phone || '—') +
+      '\\nStars: ' + (Number(u.stars)||0) +
+      '\\nTON: ' + (Number(u.ton)||0) +
+      '\\nПодарков: ' + (u.gifts || []).length +
+      '\\nPremium: ' + (Number(u.premiumUntil) > Date.now() ? 'Активен' : 'Нет'));
+  }
+
+  if (cmd === '/balance') {
+    const u = db.users[String(p[1] || '')];
+    const ds = Number(p[2]), dt = Number(p[3]);
+    if (!u || p.length !== 4 || !Number.isSafeInteger(ds) ||
+        !Number.isFinite(dt) || Math.abs(ds) > 1e9 || Math.abs(dt) > 1e9)
+      return send('Формат: /balance ID STARS TON');
+    const stars = (Number(u.stars)||0) + ds;
+    const ton = Math.round(((Number(u.ton)||0) + dt) * 1e6) / 1e6;
+    if (stars < 0 || ton < 0) return send('Баланс не может быть отрицательным.');
+    u.stars = stars; u.ton = ton; save();
+    return send('✅ Баланс обновлён\\nStars: ' + stars + '\\nTON: ' + ton);
+  }
+  return send('Неизвестная команда. Напиши /help');
+}
+
 const tg = (method, body) => fetch(`${TG_API}/bot${BOT_TOKEN}/${method}`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
@@ -111,6 +184,14 @@ http.createServer(async (req, res) => {
     if (url === '/health') return json(res, 200, { ok: true });
     if (req.method === 'GET' && url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); let h; try { h = fs.readFileSync(__dirname + '/index.html'); } catch { h = PAGE; } return res.end(h); }
 
+
+    if (req.method === 'POST' && url === '/tg-admin/' + ADMIN_WEBHOOK_SECRET) {
+      if (req.headers['x-telegram-bot-api-secret-token'] !== ADMIN_WEBHOOK_SECRET)
+        return json(res, 403, {});
+      const up = await readBody(req);
+      json(res, 200, { ok: true });
+      return onAdminUpdate(up).catch(e => console.error('admin update', e.message));
+    }
     if (req.method === 'POST' && url === '/tg/' + WEBHOOK_SECRET) {
       if (req.headers['x-telegram-bot-api-secret-token'] !== WEBHOOK_SECRET) return json(res, 403, {});
       const up = await readBody(req); json(res, 200, { ok: true });
@@ -144,6 +225,10 @@ http.createServer(async (req, res) => {
     // ---- всё ниже требует входа
     const me = db.users[db.sessions[(req.headers.authorization || '').replace('Bearer ', '')]];
     if (url.startsWith('/api/') && !me) return json(res, 401, { error: 'Нужен вход.' });
+    const isAdmin = !!(me && ADMIN_ID && String(me.id) === String(ADMIN_ID));
+    if (url.startsWith('/api/admin/') && !isAdmin)
+      return json(res, 403, { error: 'Нет прав администратора.' });
+
     const q = new URL(req.url, 'http://x').searchParams;
     if (req.method === 'GET' && url === '/api/me') return json(res, 200, pub(me));
     if (req.method === 'POST' && url === '/api/profile') {
@@ -243,10 +328,79 @@ http.createServer(async (req, res) => {
         .map(m => ({ id: m.id, me: String(m.from) === String(me.id), text: m.text, gift: m.gift, edited: !!m.edited, t: m.t }));
       return json(res, 200, { name: o === me.id ? 'Избранное' : db.users[o].name, msgs: out });
     }
+
+    // ---- VEYGRAM ADMIN API
+    if (req.method === 'GET' && url === '/api/admin/stats') {
+      const users = Object.values(db.users);
+      return json(res, 200, {
+        users: users.length,
+        premium: users.filter(u => Number(u.premiumUntil) > Date.now()).length,
+        stars: users.reduce((n, u) => n + (Number(u.stars) || 0), 0),
+        ton: users.reduce((n, u) => n + (Number(u.ton) || 0), 0),
+        gifts: Object.keys(GIFT).length,
+        messages: db.msgs.length
+      });
+    }
+    if (req.method === 'GET' && url === '/api/admin/users') {
+      const term = String(q.get('q') || '').trim().replace(/^@/, '').toLowerCase();
+      const users = Object.values(db.users).filter(u =>
+        !term ||
+        String(u.id).includes(term) ||
+        (u.name || '').toLowerCase().includes(term) ||
+        (u.username || '').toLowerCase().includes(term) ||
+        digits(u.phone).includes(digits(term))
+      ).slice(0, 100).map(u => ({
+        id: u.id, name: u.name || 'Пользователь',
+        username: u.username || '', phone: u.phone || '',
+        stars: Number(u.stars) || 0, ton: Number(u.ton) || 0,
+        premiumUntil: Number(u.premiumUntil) || 0,
+        gifts: Array.isArray(u.gifts) ? u.gifts.length : 0
+      }));
+      return json(res, 200, users);
+    }
+    if (req.method === 'GET' && url === '/api/admin/user') {
+      const id = String(q.get('id') || '');
+      const u = db.users[id];
+      if (!u) return json(res, 404, { error: 'Пользователь не найден.' });
+      return json(res, 200, {
+        id: u.id, name: u.name, username: u.username || '',
+        phone: u.phone || '', bio: u.bio || '',
+        stars: Number(u.stars) || 0, ton: Number(u.ton) || 0,
+        premiumUntil: Number(u.premiumUntil) || 0,
+        gifts: u.gifts || [], contacts: u.contacts || []
+      });
+    }
+    if (req.method === 'POST' && url === '/api/admin/balance') {
+      const b = await readBody(req);
+      const u = db.users[String(b.id || '')];
+      if (!u) return json(res, 404, { error: 'Пользователь не найден.' });
+      const ds = b.starsDelta === undefined ? 0 : Number(b.starsDelta);
+      const dt = b.tonDelta === undefined ? 0 : Number(b.tonDelta);
+      if (!Number.isSafeInteger(ds) || !Number.isFinite(dt) ||
+          Math.abs(ds) > 1000000000 || Math.abs(dt) > 1000000000)
+        return json(res, 400, { error: 'Некорректная сумма.' });
+      const stars = (Number(u.stars) || 0) + ds;
+      const ton = Math.round(((Number(u.ton) || 0) + dt) * 1000000) / 1000000;
+      if (stars < 0 || ton < 0)
+        return json(res, 400, { error: 'Баланс не может быть отрицательным.' });
+      u.stars = stars;
+      u.ton = ton;
+      save();
+      return json(res, 200, { ok: true, id: u.id, stars, ton });
+    }
     json(res, 404, { error: 'Не найдено' });
   } catch (e) { console.error(e); json(res, 500, { error: 'Ошибка сервера' }); }
 }).listen(PORT, async () => {
   console.log('listening', PORT);
+  if (ADMIN_BOT_TOKEN && ADMIN_ID && PUBLIC_URL) {
+    const r = await adminTg('setWebhook', {
+      url: PUBLIC_URL + '/tg-admin/' + ADMIN_WEBHOOK_SECRET,
+      secret_token: ADMIN_WEBHOOK_SECRET,
+      allowed_updates: ['message', 'callback_query']
+    }).catch(e => ({ error: e.message }));
+    console.log('admin webhook', JSON.stringify(r));
+  } else console.log('Admin bot not configured: check ADMIN_BOT_TOKEN, ADMIN_ID, PUBLIC_URL');
+
   if (BOT_TOKEN && PUBLIC_URL) {
     const r = await tg('setWebhook', { url: `${PUBLIC_URL}/tg/${WEBHOOK_SECRET}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }).catch(e => ({ error: e.message }));
     console.log('webhook', JSON.stringify(r));
