@@ -1,17 +1,126 @@
 // Сервер входа через Telegram-бота. Node 18+, без зависимостей.
 const http = require('http'), crypto = require('crypto'), fs = require('fs');
+const { Pool } = require('pg');
+
 const { BOT_TOKEN, TG_API = 'https://api.telegram.org', PORT = 8080,
   DATA_FILE = './data.json', WEBHOOK_SECRET = crypto.randomBytes(12).toString('hex') } = process.env;
 const PUBLIC_URL = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
 
-// ---- хранилище (файл; на бесплатных хостингах может сбрасываться при перезапуске)
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+  connectionTimeoutMillis: 10000,
+  idleTimeoutMillis: 30000
+});
+pool.on('error', e => console.error('PostgreSQL pool error:', e.message));
+
 let db = { users: {}, phones: {}, sessions: {} };
 try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
-const save = () => { try { fs.writeFileSync(DATA_FILE, JSON.stringify(db)); } catch (e) { console.error('save', e.message); } };
-db.users = db.users || {}; db.phones = db.phones || {}; db.sessions = db.sessions || {};
-db.msgs = Array.isArray(db.msgs) ? db.msgs : []; db.left = db.left || {};
-// Stable identifiers let clients edit or delete individual messages.
-db.msgs.forEach(m => { if (!m.id) m.id = crypto.randomUUID(); });
+
+const normalizeDb = () => {
+  db = db && typeof db === 'object' ? db : {};
+  db.users = db.users || {};
+  db.phones = db.phones || {};
+  db.sessions = db.sessions || {};
+  db.msgs = Array.isArray(db.msgs) ? db.msgs : [];
+  db.left = db.left || {};
+  db.processedUpdates = db.processedUpdates || {};
+  db.msgs.forEach(m => { if (!m.id) m.id = crypto.randomUUID(); });
+};
+normalizeDb();
+
+let saveQueue = Promise.resolve();
+let dbReady = false;
+const processingUpdates = new Map();
+
+const save = () => {
+  const snapshot = JSON.stringify(db);
+  const task = saveQueue.then(() =>
+    pool.query(
+      `INSERT INTO veygram_state (id, data, updated_at)
+       VALUES (1, $1::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE
+       SET data = EXCLUDED.data, updated_at = NOW()`,
+      [snapshot]
+    )
+  );
+  saveQueue = task;
+  task.catch(e => {
+    console.error('FATAL: PostgreSQL save failed:', e.message);
+    process.exit(1);
+  });
+  return task;
+};
+
+async function processTelegramUpdate(source, up, handler) {
+  const id = Number(up && up.update_id);
+  if (!Number.isSafeInteger(id)) return handler(up);
+
+  const key = source + ':' + id;
+
+  if (db.processedUpdates[key]) return false;
+
+  if (processingUpdates.has(key)) {
+    await processingUpdates.get(key);
+    return false;
+  }
+
+  const task = (async () => {
+    db.processedUpdates[key] = Date.now();
+
+    const entries = Object.entries(db.processedUpdates);
+    if (entries.length > 5000) {
+      entries.sort((a, b) => a[1] - b[1]);
+      for (const [oldKey] of entries.slice(0, entries.length - 4000)) {
+        delete db.processedUpdates[oldKey];
+      }
+    }
+
+    await save();
+    await handler(up);
+    await save();
+  })();
+
+  processingUpdates.set(key, task);
+  try {
+    await task;
+    return true;
+  } finally {
+    processingUpdates.delete(key);
+  }
+}
+
+async function initDb() {
+  if (!process.env.DATABASE_URL)
+    throw new Error('DATABASE_URL is not configured');
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS veygram_state (
+      id SMALLINT PRIMARY KEY CHECK (id = 1),
+      data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  const result = await pool.query(
+    'SELECT data FROM veygram_state WHERE id = 1'
+  );
+
+  if (result.rowCount) {
+    db = result.rows[0].data;
+    normalizeDb();
+    console.log('Neon PostgreSQL: existing state loaded');
+  } else {
+    await pool.query(
+      'INSERT INTO veygram_state (id, data) VALUES (1, $1::jsonb)',
+      [JSON.stringify(db)]
+    );
+    console.log('Neon PostgreSQL: initial state imported');
+  }
+  dbReady = true;
+  console.log('Database initialization complete');
+}
+
 const codes = new Map(), hits = new Map();
 // Каталог: id|эмодзи|название|цена в звёздах|тираж (пусто = без лимита). Цены можно менять здесь.
 const GIFTS = `heart|💝|Сердце|10|
@@ -260,7 +369,7 @@ async function onAdminUpdate(up) {
 
       u.stars = stars;
       u.ton = ton;
-      save();
+      await save();
       adminStates.delete(String(chat));
       return send('✅ Баланс обновлён\n\nStars: ' + stars + '\nTON: ' + ton,
         [[{ text: '👤 Карточка пользователя', callback_data: 'user:' + u.id }],
@@ -297,7 +406,7 @@ async function onAdminUpdate(up) {
       return send('Баланс не может быть отрицательным.');
     u.stars = stars;
     u.ton = ton;
-    save();
+    await save();
     return send('✅ Баланс обновлён\nStars: ' + stars + '\nTON: ' + ton, back);
   }
 
@@ -312,7 +421,7 @@ function newPhone(prefix) { // '1' или '7' + 10 цифр, первая из �
     if (!db.phones[p]) return p;
   }
 }
-function ensureUser(from) {
+async function ensureUser(from) {
   let u = db.users[from.id];
   if (!u) u = db.users[from.id] = { id: from.id, name: from.first_name || 'Пользователь', phone: null, stars: 0 };
   u.contacts = Array.isArray(u.contacts) ? u.contacts : [];
@@ -320,20 +429,20 @@ function ensureUser(from) {
     if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
   }
   if (u.phone && u.phone !== ADMIN_PHONE && !/^[17]\d{10}$/.test(u.phone)) { delete db.phones[u.phone]; u.phone = null; } // старый формат
-  save();
+  await save();
   return u;
 }
 const shown = u => `Ваш номер: ${fmt(u.phone)}\n\nВведите его в приложении. Код входа придёт сюда, в этот чат.`;
 async function onUpdate(up) {
   const cq = up.callback_query;
   if (cq && cq.from && /^p:[17]$/.test(cq.data || '')) {
-    const u = ensureUser(cq.from);
-    if (!u.phone) { u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; save(); }
+    const u = await ensureUser(cq.from);
+    if (!u.phone) { u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; await save(); }
     await tg('answerCallbackQuery', { callback_query_id: cq.id });
     return tg('sendMessage', { chat_id: cq.from.id, text: shown(u) });
   }
   const m = up.message; if (!m || !m.from || !m.text) return;
-  const u = ensureUser(m.from);
+  const u = await ensureUser(m.from);
   if (!/^\/(start|number)/.test(m.text)) return tg('sendMessage', { chat_id: m.chat.id, text: 'Нажмите /start, чтобы получить номер.' });
   if (u.phone) return tg('sendMessage', { chat_id: m.chat.id, text: shown(u) });
   return tg('sendMessage', { chat_id: m.chat.id, text: 'Выберите код страны для вашего номера:',
@@ -346,11 +455,20 @@ const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'applic
 const readBody = req => new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > 10000) { req.destroy(); no(); } }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch { ok({}); } }); });
 const limited = ip => { const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 60000); h.push(now); hits.set(ip, h); return h.length > 150; };
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0], ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
   try {
     if (req.method === 'OPTIONS') return json(res, 204, {});
-    if (url === '/health') return json(res, 200, { ok: true });
+    if (url === '/health') {
+      if (!dbReady) return json(res, 503, { ok: false, database: 'not_ready' });
+      try {
+        await pool.query('SELECT 1');
+        return json(res, 200, { ok: true, database: 'connected' });
+      } catch (e) {
+        console.error('Health check database error:', e.message);
+        return json(res, 503, { ok: false, database: 'unavailable' });
+      }
+    }
     if (req.method === 'GET' && url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); let h; try { h = fs.readFileSync(__dirname + '/index.html'); } catch { h = PAGE; } return res.end(h); }
 
 
@@ -358,13 +476,14 @@ http.createServer(async (req, res) => {
       if (req.headers['x-telegram-bot-api-secret-token'] !== ADMIN_WEBHOOK_SECRET)
         return json(res, 403, {});
       const up = await readBody(req);
-      json(res, 200, { ok: true });
-      return onAdminUpdate(up).catch(e => console.error('admin update', e.message));
+      await processTelegramUpdate('admin', up, onAdminUpdate);
+      return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && url === '/tg/' + WEBHOOK_SECRET) {
       if (req.headers['x-telegram-bot-api-secret-token'] !== WEBHOOK_SECRET) return json(res, 403, {});
-      const up = await readBody(req); json(res, 200, { ok: true });
-      return onUpdate(up).catch(e => console.error('update', e.message));
+      const up = await readBody(req);
+      await processTelegramUpdate('main', up, onUpdate);
+      return json(res, 200, { ok: true });
     }
     if (limited(ip)) return json(res, 429, { error: 'Слишком много запросов, подождите минуту.' });
 
@@ -386,9 +505,9 @@ http.createServer(async (req, res) => {
       const a = Buffer.from(String(b.code || '').padEnd(5)), z = Buffer.from(c.code.padEnd(5));
       if (a.length !== z.length || !crypto.timingSafeEqual(a, z)) return json(res, 401, { error: 'Неверный код.' });
       codes.delete(p);
-      const token = crypto.randomBytes(24).toString('hex'); db.sessions[token] = db.phones[p]; save();
+      const token = crypto.randomBytes(24).toString('hex'); db.sessions[token] = db.phones[p]; await save();
       const u = db.users[db.phones[p]];
-      if (u.bonus !== 2) { u.stars = (u.stars || 0) + BONUS - (u.bonus === 1 ? 100 : 0); u.ton = (u.ton || 0) + BONUS_TON; u.premiumUntil = Math.max(u.premiumUntil || 0, Date.now()) + PREMIUM_DAYS * 864e5; u.bonus = 2; save(); }
+      if (u.bonus !== 2) { u.stars = (u.stars || 0) + BONUS - (u.bonus === 1 ? 100 : 0); u.ton = (u.ton || 0) + BONUS_TON; u.premiumUntil = Math.max(u.premiumUntil || 0, Date.now()) + PREMIUM_DAYS * 864e5; u.bonus = 2; await save(); }
       return json(res, 200, { token, user: pub(u) });
     }
     // ---- всё ниже требует входа
@@ -409,7 +528,7 @@ http.createServer(async (req, res) => {
       if (username && !/^[a-z0-9_]{5,32}$/.test(username)) return json(res, 400, { error: 'Никнейм: 5–32 символа, латиница, цифры и _.' });
       if (username && Object.values(db.users).some(u => String(u.id) !== String(me.id) && (u.username || '').toLowerCase() === username))
         return json(res, 409, { error: 'Этот никнейм уже занят.' });
-      me.name = name; me.username = username; me.bio = bio; save();
+      me.name = name; me.username = username; me.bio = bio; await save();
       return json(res, 200, pub(me));
     }
     if (req.method === 'GET' && url === '/api/users') {
@@ -422,7 +541,7 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url === '/api/logout') {
       const authToken = (req.headers.authorization || '').replace('Bearer ', '');
-      delete db.sessions[authToken]; save(); return json(res, 200, { ok: true });
+      delete db.sessions[authToken]; await save(); return json(res, 200, { ok: true });
     }
     if (req.method === 'GET' && url === '/api/contacts') {
       const contacts = (me.contacts || [])
@@ -437,14 +556,14 @@ http.createServer(async (req, res) => {
       if (String(id) === String(me.id)) return json(res, 400, { error: 'Нельзя добавить себя в контакты.' });
       me.contacts = Array.isArray(me.contacts) ? me.contacts : [];
       if (!me.contacts.some(x => String(x) === String(id))) me.contacts.push(id);
-      save();
+      await save();
       const u = db.users[id];
       return json(res, 200, { phone: u.phone, name: u.name || 'Пользователь', last: '', t: 0 });
     }
     if (req.method === 'POST' && url === '/api/contacts/delete') {
       const b = await readBody(req), id = db.phones[digits(b.phone)];
       if (!id) return json(res, 404, { error: 'Контакт не найден.' });
-      me.contacts = (me.contacts || []).filter(x => String(x) !== String(id)); save();
+      me.contacts = (me.contacts || []).filter(x => String(x) !== String(id)); await save();
       return json(res, 200, { ok: true });
     }
     if (req.method === 'GET' && url === '/api/gifts')
@@ -459,13 +578,13 @@ http.createServer(async (req, res) => {
       me.stars -= g.price; if (g.total) db.left[g.id]--;
       const tu = db.users[to]; (tu.gifts = tu.gifts || []).push(g.id);
       if (to !== me.id) addMsg(me.id, to, '', g.id);
-      save(); return json(res, 200, { stars: me.stars });
+      await save(); return json(res, 200, { stars: me.stars });
     }
     if (req.method === 'POST' && url === '/api/msg') {
       const b = await readBody(req), to = b.toId ? db.users[String(b.toId)]?.id : db.phones[digits(b.to)], text = String(b.text || '').trim().slice(0, 4000);
       if (!to) return json(res, 404, { error: 'Получатель не найден.' });
       if (!text) return json(res, 400, { error: 'Пустое сообщение.' });
-      addMsg(me.id, to, text); save(); return json(res, 200, { ok: true });
+      addMsg(me.id, to, text); await save(); return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && url === '/api/msg/edit') {
       const b = await readBody(req), msg = db.msgs.find(m => m.id === String(b.id));
@@ -473,14 +592,14 @@ http.createServer(async (req, res) => {
       if (!msg || String(msg.from) !== String(me.id)) return json(res, 404, { error: 'Сообщение не найдено или нельзя изменить.' });
       if (!text) return json(res, 400, { error: 'Сообщение не может быть пустым.' });
       if (msg.gift) return json(res, 400, { error: 'Подарки нельзя редактировать.' });
-      msg.text = text; msg.edited = true; msg.editedAt = Date.now(); save();
+      msg.text = text; msg.edited = true; msg.editedAt = Date.now(); await save();
       return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && url === '/api/msg/delete') {
       const b = await readBody(req), ids = Array.isArray(b.ids) ? b.ids.map(String) : [String(b.id || '')];
       const before = db.msgs.length;
       db.msgs = db.msgs.filter(m => !(ids.includes(String(m.id)) && (String(m.from) === String(me.id) || String(m.to) === String(me.id))));
-      save(); return json(res, 200, { ok: true, deleted: before - db.msgs.length });
+      await save(); return json(res, 200, { ok: true, deleted: before - db.msgs.length });
     }
     if (req.method === 'GET' && url === '/api/chats') {
       const c = new Map();
@@ -554,12 +673,15 @@ http.createServer(async (req, res) => {
         return json(res, 400, { error: 'Баланс не может быть отрицательным.' });
       u.stars = stars;
       u.ton = ton;
-      save();
+      await save();
       return json(res, 200, { ok: true, id: u.id, stars, ton });
     }
     json(res, 404, { error: 'Не найдено' });
   } catch (e) { console.error(e); json(res, 500, { error: 'Ошибка сервера' }); }
-}).listen(PORT, async () => {
+});
+async function startServer() {
+  await initDb();
+  server.listen(PORT, async () => {
   console.log('listening', PORT);
   if (ADMIN_BOT_TOKEN && ADMIN_ID && PUBLIC_URL) {
     const r = await adminTg('setWebhook', {
@@ -574,6 +696,12 @@ http.createServer(async (req, res) => {
     const r = await tg('setWebhook', { url: `${PUBLIC_URL}/tg/${WEBHOOK_SECRET}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }).catch(e => ({ error: e.message }));
     console.log('webhook', JSON.stringify(r));
   } else console.log('BOT_TOKEN или PUBLIC_URL не заданы: бот не подключён');
+  });
+}
+
+startServer().catch(e => {
+  console.error('startup failed:', e);
+  process.exit(1);
 });
 
 const PAGE = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Вход</title>
