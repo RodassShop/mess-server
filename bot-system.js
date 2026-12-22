@@ -348,7 +348,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         if(!r.rowCount)return edit(admin,chat,msg.message_id,'Заявка не найдена.');
         const x=r.rows[0];
         return edit(admin,chat,msg.message_id,'<b>Заявка #'+x.id+'</b>\nПользователь: <code>'+esc(x.user_id)+'</code>\nTelegram ID: <code>'+esc(x.telegram_id)+'</code>\nТовар: '+esc(x.product_title)+' · '+x.quantity+'\nСумма: '+esc(x.total)+' '+esc(x.payment_method)+'\nСтатус: '+esc(x.status),
-          [[{text:'Отметить выполненной',callback_data:'botdone:'+x.id}],[{text:'Отменить и вернуть в продажу',callback_data:'botcancel:'+x.id}],[{text:'Написать покупателю',url:'https://t.me/'+x.telegram_id}],[{text:'Назад',callback_data:'botrequests'}]]);
+          [[{text:'Отметить выполненной',callback_data:'botdone:'+x.id}],[{text:'Отменить и вернуть в продажу',callback_data:'botcancel:'+x.id}],[{text:'Написать покупателю',url:'tg://user?id='+x.telegram_id}],[{text:'Назад',callback_data:'botrequests'}]]);
       }
       if(d.startsWith('botdone:')) {
         const id=Number(d.slice(7));
