@@ -1,0 +1,28 @@
+name: Veygram backend checks
+
+on:
+  push:
+    branches:
+      - veygram-backend-integration
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check bot-system.js
+          node --check shop.js
+      - name: Verify migration files
+        run: |
+          test -f migrations/006_veygram_bot_commerce.sql
+          grep -q "CREATE TABLE IF NOT EXISTS bot_products" migrations/006_veygram_bot_commerce.sql
+          grep -q "reserved_request_id" migrations/006_veygram_bot_commerce.sql
