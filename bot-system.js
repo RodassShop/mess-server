@@ -154,31 +154,39 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
     const chat=msg.chat.id,tgId=String(from.id);
     const sellerUrl = text => 'https://t.me/'+seller+'?text='+encodeURIComponent(text);
     const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
+    const linked=await userByTg(tgId);
     const menu=[
-      [{text:'🛍 Магазин',callback_data:'catalog'}],
-      [{text:'🥸 Анонимные номера',callback_data:'anon'}],
-      [{text:'🔖 Имена Veygram',callback_data:'usernames'}],
-      [{text:'📦 Мои покупки',callback_data:'purchases'}],
-      [{text:'🎟 Промокод',callback_data:'promo'}],[{text:'🧾 История промокодов',callback_data:'promo_history'}],
-      [{text:'💬 Поддержка',callback_data:'support'}],[{text:'📨 Мои обращения',callback_data:'support_history'}],
+      [{text:'🛍 Магазин',callback_data:'catalog'},{text:'🥸 Анонимные номера',callback_data:'anon'}],
+      [{text:'🔖 Имена Veygram',callback_data:'usernames'},{text:'📦 Мои покупки',callback_data:'purchases'}],
+      [{text:'🎟 Промокод',callback_data:'promo'},{text:'🧾 История промокодов',callback_data:'promo_history'}],
+      [{text:'💬 Поддержка',callback_data:'support'},{text:'📨 Мои обращения',callback_data:'support_history'}],
       [{text:'👤 Профиль',callback_data:'profile'}]
     ];
-    const home=id=>id?edit(customer,chat,id,'<b>VEYGRAM</b>\nМагазин, анонимные номера, имена и поддержка.',menu):
-      send(customer,chat,'<b>VEYGRAM</b>\nМагазин, анонимные номера, имена и поддержка.',menu);
-    const linked=await userByTg(tgId);
+    const homeText=linked
+      ? '<b>Добро пожаловать в Veygram! 👋</b>\\nТвой магазин цифровых товаров, анонимных номеров и уникальных имён.\\n\\nВыбери нужный раздел ниже.'
+      : '<b>Добро пожаловать в Veygram! 👋</b>\\nЗдесь можно приобрести анонимный номер +888, имя Veygram и другие товары.\\n\\n<b>Новый пользователь?</b> Сначала открой основной бот авторизации Veygram, нажми /start и получи бесплатный начальный номер <b>+1 или +7</b>. Затем вернись сюда — аккаунт подключится автоматически.';
+    const home=id=>id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
     const requireUser=async()=>{
       if(linked)return linked;
-      await send(customer,chat,'Сначала зарегистрируйся через Veygram и получи бесплатный номер +1 или +7 в боте авторизации. После регистрации вернись сюда — аккаунт привяжется автоматически.',[[{text:'Меню',callback_data:'home'}]]);
+      await send(customer,chat,'Сначала зарегистрируйся через основной бот авторизации Veygram и получи бесплатный номер +1 или +7. После регистрации вернись сюда — аккаунт привяжется автоматически.',[[{text:'⬅️ Главное меню',callback_data:'home'}]]);
       return null;
     };
     const products=async(type,page=0)=>{
       const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8]);
       const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
-      const rows=r.rows.map(x=>[{text:x.title+' · '+(type==='anonymous_number'?'100 ₽ / 100 ⭐ / 0.8 TON':priceText(x.prices?.RUB,'RUB')),callback_data:'bproduct:'+x.code}]);
+      const rows=[];
+      if(type==='anonymous_number'){
+        for(let i=0;i<r.rows.length;i+=2) rows.push(r.rows.slice(i,i+2).map(x=>({text:x.title,callback_data:'bproduct:'+x.code})));
+      } else {
+        for(const x of r.rows) rows.push([{text:x.title+' · '+priceText(x.prices?.RUB,'RUB'),callback_data:'bproduct:'+x.code}]);
+      }
       if(page)rows.push([{text:'⬅️ Назад',callback_data:'blist:'+type+':'+(page-1)}]);
       if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ➡️',callback_data:'blist:'+type+':'+(page+1)}]);
-      rows.push([{text:'⬅️ Меню',callback_data:'home'}]);
-      return edit(customer,chat,msg.message_id,'<b>'+(type==='anonymous_number'?'🥸 Анонимные номера +888':'🛍 Магазин Veygram')+'</b>\nВыбери товар. Оформление вручную через @'+esc(seller)+'.',rows);
+      rows.push([{text:'⬅️ Главное меню',callback_data:'home'}]);
+      const intro=type==='anonymous_number'
+        ? '<b>🥸 Анонимные номера Veygram</b>\\n50 уникальных внутренних номеров +888. Каждый номер отличается от остальных.\\n\\n<b>100 ₽ · 100 Telegram Stars · 0.8 TON</b>\\nВыбери номер:'
+        : '<b>🛍 Магазин Veygram</b>\\nВыбери товар. Оформление вручную через @'+esc(seller)+'.';
+      return edit(customer,chat,msg.message_id,intro,rows);
     };
     const names=async(page=0)=>{
       const r=await pool.query("SELECT id,username,language,rarity FROM bot_usernames WHERE active=TRUE AND owner_user_id IS NULL AND reserved_request_id IS NULL ORDER BY CASE language WHEN 'cyrillic' THEN 0 ELSE 1 END,username LIMIT 8 OFFSET $1",[page*8]);
@@ -187,8 +195,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
       const rows=r.rows.map(x=>[{text:'@'+x.username+' · '+price(x)+' ₽',callback_data:'bname:'+x.id}]);
       if(page)rows.push([{text:'⬅️ Назад',callback_data:'bnames:'+(page-1)}]);
       if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ➡️',callback_data:'bnames:'+(page+1)}]);
-      rows.push([{text:'⬅️ Меню',callback_data:'home'}]);
-      return edit(customer,chat,msg.message_id,'<b>🔖 Имена Veygram</b>\nПокупка навсегда.\nЛатиница: 20 / 40 / 70 ₽. Кириллица: 50 / 90 / 150 ₽.',rows);
+      rows.push([{text:'⬅️ Главное меню',callback_data:'home'}]);
+      return edit(customer,chat,msg.message_id,'<b>🔖 Имена Veygram</b>\\nПокупка навсегда.\\nЛатиница: 20 / 40 / 70 ₽. Кириллица: 50 / 90 / 150 ₽.',rows);
     };
     const makeRequest=async(p,currency,price)=>{
       const c=await pool.connect();
@@ -237,7 +245,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
         const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
         const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
         rows.push([{text:'Назад',callback_data:p.product_type==='anonymous_number'?'anon':'catalog'}]);
-        return edit(customer,chat,msg.message_id,'<b>'+esc(p.title)+'</b>\n'+esc(p.description||'')+'\n\nВыбери способ оплаты. Покупка оформляется через продавца.',rows);
+        const numberInfo=p.product_type==='anonymous_number'
+          ? '\\n\\n<b>Стоимость:</b> 100 ₽ / 100 Telegram Stars / 0.8 TON\\nВнутренний номер Veygram, не является SIM-картой и не принимает SMS.'
+          : '';
+        return edit(customer,chat,msg.message_id,'<b>'+esc(p.title)+'</b>\\n'+esc(p.description||'')+numberInfo+'\\n\\nВыбери способ оплаты. Покупка оформляется через продавца.',rows);
       }
       if(d.startsWith('bpay:')){
         const a=d.split(':'),u=await requireUser();if(!u)return;
