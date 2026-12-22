@@ -7,6 +7,12 @@ const shop = require('./shop');
 function makeBotApi(token, api) {
   return async (method, body) => {
     if (!token) throw new Error('Bot token is not configured');
+    if ((method === 'sendMessage' || method === 'editMessageText') && typeof body?.text === 'string' && !body.parse_mode) {
+      body = {...body, text:veygramPremiumText(esc(body.text)), parse_mode:'HTML'};
+    }
+    if (body?.reply_markup?.inline_keyboard) {
+      body = {...body, reply_markup:{...body.reply_markup, inline_keyboard:veygramPremiumKeyboard(body.reply_markup.inline_keyboard)}};
+    }
     const r = await fetch(`${api}/bot${token}/${method}`, {
       method: 'POST', headers: {'content-type':'application/json'},
       body: JSON.stringify(body)
@@ -28,16 +34,41 @@ function veygramPremiumText(value) {
   }
   return text;
 }
+function veygramButtonEmoji(label) {
+  const value = String(label || '').toLowerCase();
+  const rules = [
+    [/магазин|каталог|товар|store|shop/, '🛍'],
+    [/анон|номер|phone/, '🥸'],
+    [/имя|имена|username|ник/, '🔖'],
+    [/покуп|заказ|выдан|истори/, '🎁'],
+    [/промо|скидк|активац/, '💎'],
+    [/поддерж|обращ|ответ|сообщен/, '💬'],
+    [/профил|аккаунт|пользоват|user/, '🙂'],
+    [/купить|оплат|продав|заявк|связат/, '💵'],
+    [/подтверд|выполн|одобрит|готово|сохран/, '✔️'],
+    [/отмен|отклон|удал|закрыть/, '❌'],
+    [/назад|меню|ещё|далее|продолж/, '➡️'],
+    [/статист|числ|аналит/, '📊'],
+    [/настрой|параметр/, '⚙️'],
+    [/поиск|найти|найден/, '🔍'],
+    [/ссылка|перейти|открыть/, '🔗'],
+    [/безопас|защит/, '🛡']
+  ];
+  for (const [pattern, emoji] of rules) if (pattern.test(value)) return VEYGRAM_PREMIUM_EMOJI[emoji];
+  return VEYGRAM_PREMIUM_EMOJI['ℹ️'];
+}
 function veygramPremiumKeyboard(rows) {
   return (rows || []).map(row => row.map(button => {
     if (!button || typeof button !== 'object' || !button.text) return button;
     const label = String(button.text);
     const match = VEYGRAM_EMOJI_ENTRIES.find(([emoji]) => label.startsWith(emoji));
-    if (!match) return button;
+    const cleanLabel = match
+      ? (label.slice(match[0].length).trimStart() || label)
+      : (label.replace(/^\\p{Extended_Pictographic}(?:\\uFE0F|\\uFE0E)?\\s*/u, '') || label);
     return {
       ...button,
-      text: label.slice(match[0].length).trimStart() || label,
-      icon_custom_emoji_id: match[1]
+      text: cleanLabel,
+      icon_custom_emoji_id: button.icon_custom_emoji_id || match?.[1] || veygramButtonEmoji(cleanLabel)
     };
   }));
 }
@@ -555,4 +586,4 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   }
   return {onCustomer,onAdmin};
 }
-module.exports={createBotHandlers};
+module.exports={createBotHandlers,veygramPremiumKeyboard,veygramPremiumText};
