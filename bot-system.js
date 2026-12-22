@@ -272,12 +272,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     if(q) {
       await admin('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
       const d=String(q.data||'');
-      if(d==='home') return edit(admin,chat,msg.message_id,'<b>VEYGRAM ADMIN</b>\nВыбери раздел:',[
+      if(d==='home') { adminStates.delete(String(chat)); return edit(admin,chat,msg.message_id,'<b>VEYGRAM ADMIN</b>\nВыбери раздел:',[
         [{text:'📊 Статистика',callback_data:'stats'}],[{text:'📦 Заказы',callback_data:'orders'}],[{text:'🧾 Заявки бота',callback_data:'botrequests'}],
         [{text:'💬 Поддержка',callback_data:'tickets'}],[{text:'🛍 Каталог',callback_data:'products'}],
         [{text:'🛍 Каталог бота',callback_data:'botproducts'}],[{text:'🔖 Имена Veygram',callback_data:'botnames'}],
         [{text:'🎟 Промокоды',callback_data:'promos'}],[{text:'👥 Пользователи',callback_data:'users'}]
-      ]);
+      ]); }
       if(d==='stats') {
         const [u,o,t,p]=await Promise.all([
           pool.query('SELECT count(*)::int n FROM users'),
@@ -332,6 +332,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       if(d.startsWith('reply:')) { const id=d.slice(6); adminStates.set(String(chat),{type:'reply',ticket:id}); return edit(admin,chat,msg.message_id,'Отправь ответ текстом или вложением для обращения #'+id+'.',[[{text:'Меню',callback_data:'home'}]]); }
       if(d.startsWith('toggle-ticket:')) {
         const id=d.slice(14),r=await pool.query("UPDATE support_tickets SET status=CASE WHEN status='closed' THEN 'open' ELSE 'closed' END,closed_at=CASE WHEN status='closed' THEN NULL ELSE NOW() END,updated_at=NOW() WHERE id=$1 RETURNING status",[id]);
+        adminStates.delete(String(chat));
         return edit(admin,chat,msg.message_id,'Обращение #'+id+': '+(r.rows[0]?.status||'не найдено'),[[{text:'К обращениям',callback_data:'tickets'}]]);
       }
       if(d.startsWith('close:')) {
@@ -449,12 +450,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       return;
     }
     const text=String(m.text||'').trim();
-    if(text==='/start') return send(admin,chat,'<b>VEYGRAM ADMIN</b>\nЗакрытая панель владельца.',[
+    if(text==='/start') { adminStates.delete(String(chat)); return send(admin,chat,'<b>VEYGRAM ADMIN</b>\nЗакрытая панель владельца.',[
       [{text:'📊 Статистика',callback_data:'stats'}],[{text:'📦 Заказы',callback_data:'orders'}],[{text:'🧾 Заявки бота',callback_data:'botrequests'}],
       [{text:'💬 Поддержка',callback_data:'tickets'}],[{text:'🛍 Каталог',callback_data:'products'}],
       [{text:'🛍 Каталог бота',callback_data:'botproducts'}],[{text:'🔖 Имена Veygram',callback_data:'botnames'}],
       [{text:'🎟 Промокоды',callback_data:'promos'}],[{text:'👥 Пользователи',callback_data:'users'}]
-    ]);
+    ]); }
     const st=adminStates.get(String(chat));
     if(st?.type==='reply') {
       const t=await pool.query('SELECT user_id FROM support_tickets WHERE id=$1',[st.ticket]);
