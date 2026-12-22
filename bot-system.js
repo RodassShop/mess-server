@@ -319,6 +319,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
         finally { c.release(); }
       }
       if(d==='tickets') {
+        adminStates.delete(String(chat));
         const r=await pool.query(`SELECT id,user_id,status,subject FROM support_tickets ORDER BY updated_at DESC LIMIT 15`);
         const rows=r.rows.map(x=>[{text:`#${x.id} · ${x.status} · ${String(x.subject||'').slice(0,25)}`,callback_data:`ticket:${x.id}`}]);
         rows.push([{text:'Меню',callback_data:'home'}]);
@@ -341,6 +342,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
         return edit(admin,chat,msg.message_id,`Обращение #${id} закрыто.`,[[{text:'Обращения',callback_data:'tickets'}]]);
       }
       if(d==='botrequests') {
+        adminStates.delete(String(chat));
         const r=await pool.query("SELECT id,product_title,total,payment_method,status FROM bot_purchase_requests ORDER BY id DESC LIMIT 20");
         const rows=r.rows.map(x=>[{text:'#'+x.id+' · '+x.product_title+' · '+x.total+' '+x.payment_method+' · '+x.status,callback_data:'botreq:'+x.id}]);
         rows.push([{text:'Меню',callback_data:'home'}]);
