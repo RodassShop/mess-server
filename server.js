@@ -650,11 +650,11 @@ async function ensureUser(from) {
   await save();
   const id=String(u.id);
   await pool.query(
-    \`INSERT INTO users(id,name,username,phone,stars,ton,premium_until,data)
+    `INSERT INTO users(id,name,username,phone,stars,ton,premium_until,data)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
      ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,username=EXCLUDED.username,
        phone=EXCLUDED.phone,stars=EXCLUDED.stars,ton=EXCLUDED.ton,
-       premium_until=EXCLUDED.premium_until,data=EXCLUDED.data,updated_at=NOW()\`,
+       premium_until=EXCLUDED.premium_until,data=EXCLUDED.data,updated_at=NOW()`,
     [id,u.name||'Пользователь',u.username,u.phone||null,Number(u.stars||0),
      Number(u.ton||0),Number(u.premiumUntil||0),JSON.stringify(u)]
   );
