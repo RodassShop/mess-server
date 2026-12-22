@@ -17,7 +17,32 @@ function makeBotApi(token, api) {
   };
 }
 const esc = s => String(s ?? '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
-const kb = rows => ({inline_keyboard: rows});
+
+/* VEYGRAM_PREMIUM_EMOJI_PATCH */
+const VEYGRAM_PREMIUM_EMOJI = Object.freeze({"👀":"5210956306952758910","🙂":"5461117441612462242","⚡️":"5456140674028019486","☄️":"5224607267797606837","🛍":"5229064374403998351","⛔️":"5260293700088511294","🚫":"5240241223632954241","❗️":"5274099962655816924","‼️":"5440660757194744323","⁉️":"5314504236132747481","❓":"5436113877181941026","⚠️":"5447644880824181073","🌐":"5447410659077661506","💬":"5443038326535759644","💭":"5467538555158943525","📊":"5231200819986047254","🔼":"5449683594425410231","🔽":"5447183459602669338","🕯":"5451882707875276247","📈":"5244837092042750681","📉":"5246762912428603768","✔️":"5206607081334906820","❌":"5210952531676504517","🆒":"5222079954421818267","🔔":"5458603043203327669","🥸":"5391112412445288650","🤡":"5269531045165816230","🫦":"5395444514028529554","📌":"5397782960512444700","💵":"5409048419211682843","💸":"5231005931550030290","💱":"5402186569006210455","▶️":"5264919878082509254","🔴":"5411225014148014586","🟢":"5416081784641168838","➡️":"5416117059207572332","🔥":"5424972470023104089","💥":"5276032951342088188","🎙":"5294339927318739359","🎤":"5224736245665511429","📣":"5424818078833715060","🤫":"5431609822288033666","👎":"5449875686837726134","🗣️":"5460795800101594035","🔍":"5231012545799666522","🛡":"5251203410396458957","🔗":"5271604874419647061","🖥":"5282843764451195532","©":"5323442290708985472","ℹ️":"5334544901428229844","👍":"5337080053119336309","⏸":"5359543311897998264","💯":"5341498088408234504","🔄":"5375338737028841420","🔝":"5415655814079723871","🆕":"5382357040008021292","🔜":"5440621591387980068","📍":"5391032818111363540","➕":"5397916757333654639","💎":"5427168083074628963","⭐️":"5438496463044752972","✨":"5325547803936572038","👑":"5217822164362739968","🗑":"5445267414562389170","🔖":"5222444124698853913","✉️":"5253742260054409879","🔒":"5296369303661067030","😮":"5303479226882603449","📎":"5305265301917549162","⚙️":"5341715473882955310","🎮":"5361741454685256344","🔈":"5388632425314140043","⌛":"5386367538735104399","⬇️":"5406745015365943482","☀️":"5402477260982731644","🌧":"5399913388845322366","🌛":"5449569374065152798","❄️":"5449449325434266744","🌈":"5409109841538994759","💧":"5393512611968995988","🗓":"5413879192267805083","💡":"5422439311196834318","🥇":"5440539497383087970","🥈":"5447203607294265305","🥉":"5453902265922376865","🎵":"5463107823946717464","🆓":"5406756500108501710","✏️":"5395444784611480792","🚨":"5395695537687123235","💝":"5465263910414195580","🧸":"5397915559037785261","🎁":"5203996991054432397","🌹":"5440911110838425969","🎂":"5370999492914976897","💐":"5395347834314696158","🚀":"5445284980978621387","🏆":"5409008750893734809","💍":"5402100905883488232","🍾":"5370900768796711127"});
+const VEYGRAM_EMOJI_ENTRIES = Object.entries(VEYGRAM_PREMIUM_EMOJI).sort((a,b)=>b[0].length-a[0].length);
+function veygramPremiumText(value) {
+  let text = String(value ?? '');
+  for (const [emoji,id] of VEYGRAM_EMOJI_ENTRIES) {
+    text = text.split(emoji).join('<tg-emoji emoji-id="' + id + '">' + emoji + '</tg-emoji>');
+  }
+  return text;
+}
+function veygramPremiumKeyboard(rows) {
+  return (rows || []).map(row => row.map(button => {
+    if (!button || typeof button !== 'object' || !button.text) return button;
+    const label = String(button.text);
+    const match = VEYGRAM_EMOJI_ENTRIES.find(([emoji]) => label.startsWith(emoji));
+    if (!match) return button;
+    return {
+      ...button,
+      text: label.slice(match[0].length).trimStart() || label,
+      icon_custom_emoji_id: match[1]
+    };
+  }));
+}
+
+const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
 function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='https://api.telegram.org', seller='rodass9'}={}) {
@@ -27,11 +52,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
   const adminStates = new Map();
 
   async function send(api, chat, text, keyboard) {
-    return api('sendMessage', {chat_id:chat, text, parse_mode:'HTML',
+    return api('sendMessage', {chat_id:chat, text:veygramPremiumText(text), parse_mode:'HTML',
       ...(keyboard ? {reply_markup:kb(keyboard)} : {})});
   }
   async function edit(api, chat, messageId, text, keyboard) {
-    return api('editMessageText', {chat_id:chat,message_id:messageId,text,parse_mode:'HTML',
+    return api('editMessageText', {chat_id:chat,message_id:messageId,text:veygramPremiumText(text),parse_mode:'HTML',
       reply_markup:kb(keyboard || [[{text:'⬅️ Меню',callback_data:'home'}]])});
   }
   async function getCatalog() {
