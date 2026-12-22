@@ -376,6 +376,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
           const usernameId=Number(String(request.product_code).replace('username:',''));
           await pool.query('UPDATE bot_usernames SET owner_user_id=$1,active=FALSE,purchased_at=NOW(),reserved_request_id=NULL WHERE id=$2',[String(request.user_id),usernameId]);
         }
+        await customer('sendMessage',{chat_id:String(request.telegram_id),text:'✅ Заявка Veygram #'+id+' выполнена. Товар добавлен в твой аккаунт.'}).catch(()=>{});
         return edit(admin,chat,msg.message_id,'✅ Оплата подтверждена владельцем, товар выдан и записан в активы аккаунта.',[[{text:'Заявки',callback_data:'botrequests'}],[{text:'Меню',callback_data:'home'}]]);
       }
       if(d.startsWith('botcancel:')) {
@@ -390,6 +391,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
           if(x.product_type==='veygram_username')await c.query('UPDATE bot_usernames SET reserved_request_id=NULL WHERE id=$1 AND reserved_request_id=$2',[Number(String(x.product_code).replace('username:','')),id]);
           await c.query("UPDATE bot_purchase_requests SET status='cancelled',updated_at=NOW() WHERE id=$1",[id]);
           await c.query('COMMIT');
+          await customer('sendMessage',{chat_id:String(x.telegram_id),text:'Заявка Veygram #'+id+' отменена. Товар возвращён в каталог.'}).catch(()=>{});
           return edit(admin,chat,msg.message_id,'Заявка отменена, товар снова доступен.',[[{text:'Заявки',callback_data:'botrequests'}]]);
         } catch(e) { await c.query('ROLLBACK'); return edit(admin,chat,msg.message_id,esc(e.message)); }
         finally { c.release(); }
