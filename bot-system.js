@@ -45,7 +45,7 @@ function veygramPremiumKeyboard(rows) {
 const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
-function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='https://api.telegram.org', seller='rodass9'}={}) {
+function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='https://api.telegram.org', seller='rodass9', onStarsCredit=()=>{}}={}) {
   const customer = makeBotApi(customerToken, tgApi);
   const admin = makeBotApi(adminToken, tgApi);
   const customerStates = new Map();
@@ -65,7 +65,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     return r.rows;
   }
   async function userByTg(tgId) {
-    const r = await pool.query(`SELECT id,name,username FROM users WHERE id=$1 LIMIT 1`,[String(tgId)]);
+    const r = await pool.query(`SELECT id,name,username,phone FROM users WHERE id=$1 LIMIT 1`,[String(tgId)]);
     return r.rows[0] || null;
   }
   async function createSupport(userId, text, msg) {
@@ -340,7 +340,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
           actualOrderId=created.rows[0].id;
         }
         await pool.query("INSERT INTO order_fulfillments(order_id,status,idempotency_key) VALUES($1,'pending',$2) ON CONFLICT(order_id) DO NOTHING",[actualOrderId,'bot-request:'+id]);
-        const delivered=await shop.fulfillOrder(pool,actualOrderId);
+        const delivered=await shop.fulfillOrder(pool,actualOrderId,onStarsCredit);
         if(!delivered.completed)return edit(admin,chat,msg.message_id,'Не удалось завершить выдачу. Заявка осталась открытой.');
         await pool.query("UPDATE bot_purchase_requests SET status='completed',updated_at=NOW() WHERE id=$1",[id]);
         if(request.product_type==='veygram_username'){
@@ -506,7 +506,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         [orderId,st.userId,'manual:'+orderId,JSON.stringify(items)]);
       await pool.query(`INSERT INTO order_fulfillments(order_id,status,idempotency_key)
         VALUES($1,'pending',$2)`,[orderId,'manual:'+orderId]);
-      const result=await shop.fulfillOrder(pool,orderId);
+      const result=await shop.fulfillOrder(pool,orderId,onStarsCredit);
       adminStates.delete(String(chat));
       return send(admin,chat,result.completed?'✅ Ручная выдача выполнена.\nЗаказ: '+orderId:'Выдача не завершена.');
     }
