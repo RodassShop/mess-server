@@ -470,7 +470,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       if(p.length!==8)return send(admin,chat,'Нужно 8 полей через |.');
       const [type,code,title,description,rub,xtr,ton,stock]=p;
       if(!['anonymous_number','veygram_username','stars'].includes(type)||!/^[a-zA-Z0-9_-]{2,80}$/.test(code)||!title)return send(admin,chat,'Проверь тип, код и название.');
-      if(type==='stars'&&(!/^stars_\\d+$/.test(code)||!Number.isSafeInteger(Number(code.slice(6)))||Number(code.slice(6))<500))return send(admin,chat,'Для Stars используй код stars_ЧИСЛО, минимум stars_500.');
+      if(type==='stars'&&(!/^stars_\d+$/.test(code)||!Number.isSafeInteger(Number(code.slice(6)))||Number(code.slice(6))<500))return send(admin,chat,'Для Stars используй код stars_ЧИСЛО, минимум stars_500.');
       const prices={};
       for(const [currency,value] of [['RUB',rub],['XTR',xtr],['TON',ton]])if(value&&value!=='-'){const n=Number(value);if(!Number.isFinite(n)||n<=0)return send(admin,chat,'Цена должна быть положительным числом.');prices[currency]=n;}
       const quantity=stock==='∞'||stock==='-'?null:Number(stock);
