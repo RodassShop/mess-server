@@ -7,7 +7,7 @@ const shop = require('./shop');
 function withoutPremiumEmoji(body) {
   const fallback = {...body};
   if (typeof fallback.text === 'string') {
-    fallback.text = fallback.text.replace(/<tg-emoji\\b[^>]*>([\\s\\S]*?)<\\/tg-emoji>/g, '$1');
+    fallback.text = fallback.text.replace(/<tg-emoji\b[^>]*>([\s\S]*?)<\/tg-emoji>/g, '$1');
   }
   if (fallback.reply_markup?.inline_keyboard) {
     fallback.reply_markup = {
