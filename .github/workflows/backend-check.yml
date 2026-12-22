@@ -9,8 +9,21 @@ on:
       - main
 
 jobs:
-  syntax:
+  syntax-and-schema:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: veygram_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veygram_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,8 +34,16 @@ jobs:
           node --check server.js
           node --check bot-system.js
           node --check shop.js
-      - name: Verify migration files
+      - name: Verify migrations on clean PostgreSQL
+        env:
+          PGPASSWORD: postgres
         run: |
-          test -f migrations/006_veygram_bot_commerce.sql
-          grep -q "CREATE TABLE IF NOT EXISTS bot_products" migrations/006_veygram_bot_commerce.sql
-          grep -q "reserved_request_id" migrations/006_veygram_bot_commerce.sql
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          for migration in migrations/*.sql; do
+            echo "Applying $migration"
+            psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number'")" = "50"
+          test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='stars'")" = "8"
+          echo "All migrations passed; seeded 50 +888 numbers and 8 Stars packages."
