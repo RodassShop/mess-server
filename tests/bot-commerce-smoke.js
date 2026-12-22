@@ -9,6 +9,7 @@ async function main() {
   const userId = 'veygram-smoke-user';
   let credited = 0;
   try {
+    await pool.query('CREATE TABLE IF NOT EXISTS veygram_state (id INTEGER PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
     await pool.query(
       "INSERT INTO veygram_state(id,data) VALUES(1,$1::jsonb) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data",
       [JSON.stringify({users:{[userId]:{id:userId,stars:0}}})]
