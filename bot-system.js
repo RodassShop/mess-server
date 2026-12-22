@@ -163,8 +163,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
       [{text:'👤 Профиль',callback_data:'profile'}]
     ];
     const homeText=linked
-      ? '<b>Добро пожаловать в Veygram! 👋</b>\\nТвой магазин цифровых товаров, анонимных номеров и уникальных имён.\\n\\nВыбери нужный раздел ниже.'
-      : '<b>Добро пожаловать в Veygram! 👋</b>\\nЗдесь можно приобрести анонимный номер +888, имя Veygram и другие товары.\\n\\n<b>Новый пользователь?</b> Сначала открой основной бот авторизации Veygram, нажми /start и получи бесплатный начальный номер <b>+1 или +7</b>. Затем вернись сюда — аккаунт подключится автоматически.';
+      ? '<b>Добро пожаловать в Veygram! 👋</b>\nТвой магазин цифровых товаров, анонимных номеров и уникальных имён.\n\nВыбери нужный раздел ниже.'
+      : '<b>Добро пожаловать в Veygram! 👋</b>\nЗдесь можно приобрести анонимный номер +888, имя Veygram и другие товары.\n\n<b>Новый пользователь?</b> Сначала открой основной бот авторизации Veygram, нажми /start и получи бесплатный начальный номер <b>+1 или +7</b>. Затем вернись сюда — аккаунт подключится автоматически.';
     const home=id=>id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
     const requireUser=async()=>{
       if(linked)return linked;
@@ -184,8 +184,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
       if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ➡️',callback_data:'blist:'+type+':'+(page+1)}]);
       rows.push([{text:'⬅️ Главное меню',callback_data:'home'}]);
       const intro=type==='anonymous_number'
-        ? '<b>🥸 Анонимные номера Veygram</b>\\n50 уникальных внутренних номеров +888. Каждый номер отличается от остальных.\\n\\n<b>100 ₽ · 100 Telegram Stars · 0.8 TON</b>\\nВыбери номер:'
-        : '<b>🛍 Магазин Veygram</b>\\nВыбери товар. Оформление вручную через @'+esc(seller)+'.';
+        ? '<b>🥸 Анонимные номера Veygram</b>\n50 уникальных внутренних номеров +888. Каждый номер отличается от остальных.\n\n<b>100 ₽ · 100 Telegram Stars · 0.8 TON</b>\nВыбери номер:'
+        : '<b>🛍 Магазин Veygram</b>\nВыбери товар. Оформление вручную через @'+esc(seller)+'.';
       return edit(customer,chat,msg.message_id,intro,rows);
     };
     const names=async(page=0)=>{
@@ -196,7 +196,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
       if(page)rows.push([{text:'⬅️ Назад',callback_data:'bnames:'+(page-1)}]);
       if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ➡️',callback_data:'bnames:'+(page+1)}]);
       rows.push([{text:'⬅️ Главное меню',callback_data:'home'}]);
-      return edit(customer,chat,msg.message_id,'<b>🔖 Имена Veygram</b>\\nПокупка навсегда.\\nЛатиница: 20 / 40 / 70 ₽. Кириллица: 50 / 90 / 150 ₽.',rows);
+      return edit(customer,chat,msg.message_id,'<b>🔖 Имена Veygram</b>\nПокупка навсегда.\nЛатиница: 20 / 40 / 70 ₽. Кириллица: 50 / 90 / 150 ₽.',rows);
     };
     const makeRequest=async(p,currency,price)=>{
       const c=await pool.connect();
@@ -246,9 +246,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
         const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
         rows.push([{text:'Назад',callback_data:p.product_type==='anonymous_number'?'anon':'catalog'}]);
         const numberInfo=p.product_type==='anonymous_number'
-          ? '\\n\\n<b>Стоимость:</b> 100 ₽ / 100 Telegram Stars / 0.8 TON\\nВнутренний номер Veygram, не является SIM-картой и не принимает SMS.'
+          ? '\n\n<b>Стоимость:</b> 100 ₽ / 100 Telegram Stars / 0.8 TON\nВнутренний номер Veygram, не является SIM-картой и не принимает SMS.'
           : '';
-        return edit(customer,chat,msg.message_id,'<b>'+esc(p.title)+'</b>\\n'+esc(p.description||'')+numberInfo+'\\n\\nВыбери способ оплаты. Покупка оформляется через продавца.',rows);
+        return edit(customer,chat,msg.message_id,'<b>'+esc(p.title)+'</b>\n'+esc(p.description||'')+numberInfo+'\n\nВыбери способ оплаты. Покупка оформляется через продавца.',rows);
       }
       if(d.startsWith('bpay:')){
         const a=d.split(':'),u=await requireUser();if(!u)return;
