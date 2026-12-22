@@ -432,8 +432,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       }
       if(d.startsWith('claimok:')||d.startsWith('claimno:')) {
         const id=Number(d.split(':')[1]),status=d.startsWith('claimok:')?'approved':'rejected';
-        const r=await pool.query('UPDATE promo_redemptions SET status=$1 WHERE id=$2 AND status=$3 RETURNING id',[status,id,'pending']);
-        return edit(admin,chat,msg.message_id,r.rowCount?'Активация '+id+': '+status+'. Не забудь выдать награду вручную.':'Активация уже обработана.',[[{text:'Активации',callback_data:'claims'}]]);
+        const r=await pool.query('UPDATE promo_redemptions SET status=$1 WHERE id=$2 AND status=$3 RETURNING id,user_id',[status,id,'pending']);
+        if(r.rowCount)await customer('sendMessage',{chat_id:String(r.rows[0].user_id),text:status==='approved'?'Промокод обработан Veygram Admin.':'Активация промокода отклонена.'}).catch(()=>{});
+        return edit(admin,chat,msg.message_id,r.rowCount?'Активация '+id+': '+status+'.':'Активация уже обработана.',[[{text:'Активации',callback_data:'claims'}]]);
       }
       if(d==='users') { adminStates.set(String(chat),{type:'usersearch'}); return edit(admin,chat,msg.message_id,'Отправь Veygram ID пользователя. Для ручной выдачи это внутренний ID аккаунта.',[[{text:'Меню',callback_data:'home'}]]); }
       if(d.startsWith('issueuser:')) {
