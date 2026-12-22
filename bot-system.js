@@ -4,6 +4,27 @@
 const crypto = require('crypto');
 const shop = require('./shop');
 
+function withoutPremiumEmoji(body) {
+  const fallback = {...body};
+  if (typeof fallback.text === 'string') {
+    fallback.text = fallback.text.replace(/<tg-emoji\\b[^>]*>([\\s\\S]*?)<\\/tg-emoji>/g, '$1');
+  }
+  if (fallback.reply_markup?.inline_keyboard) {
+    fallback.reply_markup = {
+      ...fallback.reply_markup,
+      inline_keyboard: fallback.reply_markup.inline_keyboard.map(row =>
+        row.map(button => {
+          if (!button || typeof button !== 'object') return button;
+          const clean = {...button};
+          delete clean.icon_custom_emoji_id;
+          return clean;
+        })
+      )
+    };
+  }
+  return fallback;
+}
+
 function makeBotApi(token, api) {
   return async (method, body) => {
     if (!token) throw new Error('Bot token is not configured');
@@ -13,12 +34,24 @@ function makeBotApi(token, api) {
     if (body?.reply_markup?.inline_keyboard) {
       body = {...body, reply_markup:{...body.reply_markup, inline_keyboard:veygramPremiumKeyboard(body.reply_markup.inline_keyboard)}};
     }
-    const r = await fetch(`${api}/bot${token}/${method}`, {
-      method: 'POST', headers: {'content-type':'application/json'},
-      body: JSON.stringify(body)
-    });
-    const data = await r.json();
-    if (!data.ok) throw new Error(data.description || `Telegram ${method} failed`);
+    const post = async payload => {
+      const r = await fetch(`${api}/bot${token}/${method}`, {
+        method: 'POST', headers: {'content-type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      return r.json();
+    };
+    let data = await post(body);
+    if (!data.ok) {
+      const hasPremiumEmoji = JSON.stringify(body).includes('<tg-emoji') || JSON.stringify(body).includes('icon_custom_emoji_id');
+      if (hasPremiumEmoji) {
+        const fallback = withoutPremiumEmoji(body);
+        const retry = await post(fallback);
+        if (retry.ok) return retry.result;
+        throw new Error(retry.description || data.description || `Telegram ${method} failed`);
+      }
+      throw new Error(data.description || `Telegram ${method} failed`);
+    }
     return data.result;
   };
 }
@@ -587,4 +620,4 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   }
   return {onCustomer,onAdmin};
 }
-module.exports={createBotHandlers,veygramPremiumKeyboard,veygramPremiumText};
+module.exports={createBotHandlers,makeBotApi,withoutPremiumEmoji,veygramPremiumKeyboard,veygramPremiumText};
