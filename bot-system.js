@@ -499,6 +499,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
       await pool.query("INSERT INTO support_messages(ticket_id,sender_type,message_type,text,file_id) VALUES($1,'admin',$2,$3,$4)",[st.ticket,kind,text,file]);
       await pool.query("UPDATE support_tickets SET status='in_progress',closed_at=NULL,updated_at=NOW() WHERE id=$1",[st.ticket]);
       const tg=String(t.rows[0].user_id);
+      await send(customer,tg,'💬 Ответ поддержки Veygram:').catch(()=>{});
       await customer('copyMessage',{chat_id:tg,from_chat_id:chat,message_id:m.message_id}).catch(async()=>{
         if(text)await customer('sendMessage',{chat_id:tg,text:'💬 Ответ поддержки Veygram:\n'+text}).catch(()=>{});
       });
