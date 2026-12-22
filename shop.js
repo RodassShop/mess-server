@@ -625,6 +625,8 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
       if (type === 'veygram_username') {
         const normalized = assetCode.replace(/^@/, '').toLowerCase();
         const language = /[а-яё]/i.test(normalized) ? 'cyrillic' : 'latin';
+        const taken = await client.query('SELECT user_id FROM usernames WHERE normalized_username=$1 AND user_id IS NOT NULL AND user_id<>$2 FOR UPDATE', [normalized, String(order.user_id)]);
+        if (taken.rowCount) throw new Error('Имя уже принадлежит другому аккаунту Veygram.');
         await client.query(
           "INSERT INTO usernames(username,normalized_username,user_id,language,source,status,purchased_at) VALUES($1,$2,$3,$4,'veygram_marketplace','owned',NOW()) ON CONFLICT(normalized_username) DO UPDATE SET user_id=EXCLUDED.user_id,language=EXCLUDED.language,source=EXCLUDED.source,status='owned',purchased_at=NOW()",
           [assetCode.replace(/^@/, ''), normalized, String(order.user_id), language]
