@@ -45,7 +45,7 @@ function veygramPremiumKeyboard(rows) {
 const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
-function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='https://api.telegram.org', seller='rodass9', onStarsCredit=()=>{}}={}) {
+function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, tgApi='https://api.telegram.org', seller='rodass9', onStarsCredit=()=>{}}={}) {
   const customer = makeBotApi(customerToken, tgApi);
   const admin = makeBotApi(adminToken, tgApi);
   const customerStates = new Map();
@@ -269,6 +269,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     if(!msg||!from) return;
     const chat=msg.chat.id, adminUser=String(from.id);
     if(!adminId || adminUser!==String(adminId)) return send(admin,chat,'⛔ Доступ запрещён.');
+    if(adminPhone){const owner=await pool.query('SELECT 1 FROM users WHERE id=$1 AND phone=$2 LIMIT 1',[adminUser,String(adminPhone)]);if(!owner.rowCount)return send(admin,chat,'⛔ Не пройдена проверка владельца по привязанному номеру.');}
     if(q) {
       await admin('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
       const d=String(q.data||'');
