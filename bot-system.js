@@ -486,6 +486,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       if((! /^[a-z0-9_]{5,32}$/i.test(username)&&! /^[а-яё0-9_]{3,32}$/i.test(username))||
         p[1] !== (isCyr?'cyrillic':'latin')||!['ordinary','beautiful','rare'].includes(p[2]))
         return send(admin,chat,'Проверь имя, язык и редкость.');
+      const reserved=await pool.query('SELECT owner_user_id,reserved_request_id FROM bot_usernames WHERE normalized_username=$1',[username.toLowerCase()]);
+      if(reserved.rowCount&&(reserved.rows[0].owner_user_id||reserved.rows[0].reserved_request_id))return send(admin,chat,'Это имя уже куплено или зарезервировано заявкой.');
       const taken=await pool.query('SELECT user_id FROM usernames WHERE normalized_username=$1 AND user_id IS NOT NULL',[username.toLowerCase()]);
       if(taken.rowCount)return send(admin,chat,'Это имя уже занято в основном Veygram.');
       await pool.query("INSERT INTO bot_usernames(username,normalized_username,language,rarity) VALUES($1,$2,$3,$4) ON CONFLICT(normalized_username) DO UPDATE SET active=TRUE,owner_user_id=NULL,reserved_request_id=NULL,rarity=EXCLUDED.rarity",
