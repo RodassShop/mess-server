@@ -95,7 +95,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       [{text:'🥸 Анонимные номера',callback_data:'anon'}],
       [{text:'🔖 Имена Veygram',callback_data:'usernames'}],
       [{text:'📦 Мои покупки',callback_data:'purchases'}],
-      [{text:'🎟 Промокод',callback_data:'promo'}],
+      [{text:'🎟 Промокод',callback_data:'promo'}],[{text:'🧾 История промокодов',callback_data:'promo_history'}],
       [{text:'💬 Поддержка',callback_data:'support'}],[{text:'📨 Мои обращения',callback_data:'support_history'}],
       [{text:'👤 Профиль',callback_data:'profile'}]
     ];
@@ -208,6 +208,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         const n=await pool.query("SELECT asset_code FROM shop_user_assets WHERE user_id=$1 AND asset_type='phone_number' ORDER BY id DESC",[String(u.id)]);
         return edit(customer,chat,msg.message_id,'<b>👤 Профиль</b>\nИмя: '+esc(u.name||'—')+'\nVeygram ID: <code>'+esc(u.id)+'</code>\nТелефон для входа: <code>'+esc(u.phone||'—')+'</code>\nАнонимные номера: '+esc(n.rows.map(x=>x.asset_code).join(', ')||'нет')+'\nTelegram: @'+esc(from.username||'не указан')+'\nИмена: '+esc(r.rows.map(x=>'@'+String(x.username).replace(/^@/,'')).join(', ')||'нет'),[[{text:'Меню',callback_data:'home'}]]);
       }
+      if(d==='promo_history') { const u=await requireUser();if(!u)return; const r=await pool.query('SELECT pc.code,pr.status,pr.created_at FROM promo_redemptions pr JOIN promo_codes pc ON pc.id=pr.promo_id WHERE pr.user_id=$1 ORDER BY pr.id DESC LIMIT 20',[String(u.id)]); const lines=r.rows.map(x=>x.code+' · '+x.status+' · '+new Date(x.created_at).toLocaleString('ru-RU')); return edit(customer,chat,msg.message_id,'<b>🧾 История промокодов</b>\\n'+esc(lines.join('\\n')||'Пока пусто.'),[[{text:'Меню',callback_data:'home'}]]); }
       if(d==='promo'){customerStates.set(tgId,{type:'promo'});return edit(customer,chat,msg.message_id,'Отправь промокод одним сообщением.',[[{text:'Отмена',callback_data:'home'}]]);}
       if(d==='support_history') {
         const u=await userByTg(tgId);
