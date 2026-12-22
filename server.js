@@ -23,6 +23,7 @@ const veygramBots = createBotHandlers(pool, {
   customerToken: VEYGRAM_BOT_TOKEN,
   adminToken: process.env.ADMIN_BOT_TOKEN,
   adminId: process.env.ADMIN_ID,
+  adminPhone: process.env.ADMIN_PHONE,
   tgApi: TG_API,
   seller: process.env.VEYGRAM_SELLER_USERNAME || 'rodass9',
   onStarsCredit: (userId, amount) => {
