@@ -89,6 +89,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     if(!msg||!from)return;
     const chat=msg.chat.id,tgId=String(from.id);
     const sellerUrl = text => 'https://t.me/'+seller+'?text='+encodeURIComponent(text);
+    const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
     const menu=[
       [{text:'🛍 Магазин',callback_data:'catalog'}],
       [{text:'🥸 Анонимные номера',callback_data:'anon'}],
@@ -109,7 +110,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     const products=async(type,page=0)=>{
       const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8]);
       const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
-      const rows=r.rows.map(x=>[{text:x.title+' · '+(type==='anonymous_number'?'100 ₽ / 100 ⭐ / 0.8 TON':money(x.prices?.RUB,'RUB')),callback_data:'bproduct:'+x.code}]);
+      const rows=r.rows.map(x=>[{text:x.title+' · '+(type==='anonymous_number'?'100 ₽ / 100 ⭐ / 0.8 TON':priceText(x.prices?.RUB,'RUB')),callback_data:'bproduct:'+x.code}]);
       if(page)rows.push([{text:'⬅️ Назад',callback_data:'blist:'+type+':'+(page-1)}]);
       if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ➡️',callback_data:'blist:'+type+':'+(page+1)}]);
       rows.push([{text:'⬅️ Меню',callback_data:'home'}]);
@@ -152,9 +153,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
     };
     const showRequest=async r=>{
-      const note='Здравствуйте! Хочу купить в Veygram.\nТовар: '+r.title+'\nСумма: '+money(r.total,r.currency)+'\nЗаявка: #'+r.id+'\nVeygram ID: '+linked.id+'\nTelegram: @'+(from.username||'не указан');
-      if(adminToken&&adminId)await send(admin,adminId,'🧾 <b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(money(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]]).catch(()=>{});
-      return send(customer,chat,'✅ <b>Заявка #'+r.id+' создана.</b>\n'+esc(r.title)+'\nК оплате: <b>'+esc(money(r.total,r.currency))+'</b>\n\nДля завершения напиши продавцу @'+esc(seller)+'. Бот не показывает реквизиты и не принимает оплату автоматически.',
+      const note='Здравствуйте! Хочу купить в Veygram.\nТовар: '+r.title+'\nСумма: '+priceText(r.total,r.currency)+'\nЗаявка: #'+r.id+'\nVeygram ID: '+linked.id+'\nTelegram: @'+(from.username||'не указан');
+      if(adminToken&&adminId)await send(admin,adminId,'🧾 <b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]]).catch(()=>{});
+      return send(customer,chat,'✅ <b>Заявка #'+r.id+' создана.</b>\n'+esc(r.title)+'\nК оплате: <b>'+esc(priceText(r.total,r.currency))+'</b>\n\nДля завершения напиши продавцу @'+esc(seller)+'. Бот не показывает реквизиты и не принимает оплату автоматически.',
         [[{text:'✉️ Написать продавцу',url:sellerUrl(note)}],[{text:'📦 Мои покупки',callback_data:'purchases'}],[{text:'Меню',callback_data:'home'}]]);
     };
     if(q){
@@ -170,7 +171,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
         if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
         const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
-        const rows=curr.map(k=>[{text:money(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
+        const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
         rows.push([{text:'Назад',callback_data:p.product_type==='anonymous_number'?'anon':'catalog'}]);
         return edit(customer,chat,msg.message_id,'<b>'+esc(p.title)+'</b>\n'+esc(p.description||'')+'\n\nВыбери способ оплаты. Покупка оформляется через продавца.',rows);
       }
@@ -197,7 +198,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         const u=await requireUser();if(!u)return;
         const r=await pool.query('SELECT id,product_title,total,payment_method,status FROM bot_purchase_requests WHERE user_id=$1 ORDER BY id DESC LIMIT 15',[String(u.id)]);
         const assets=await pool.query('SELECT asset_code FROM shop_user_assets WHERE user_id=$1 ORDER BY id DESC LIMIT 15',[String(u.id)]);
-        const lines=r.rows.map(x=>'#'+x.id+' · '+x.product_title+' · '+money(x.total,x.payment_method)+' · '+x.status);
+        const lines=r.rows.map(x=>'#'+x.id+' · '+x.product_title+' · '+priceText(x.total,x.payment_method)+' · '+x.status);
         return edit(customer,chat,msg.message_id,'<b>📦 Мои покупки</b>\n\nЗаявки:\n'+esc(lines.join('\n')||'Пока нет заявок.')+'\n\nВыдано:\n'+esc(assets.rows.map(x=>x.asset_code).join('\n')||'Пока ничего не выдано.'),
           [[{text:'Связаться с продавцом',url:sellerUrl('Мои заявки Veygram. ID '+u.id)}],[{text:'Меню',callback_data:'home'}]]);
       }
