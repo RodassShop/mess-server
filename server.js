@@ -670,7 +670,11 @@ async function onUpdate(up) {
   const cq = up.callback_query;
   if (cq && cq.from && /^p:[17]$/.test(cq.data || '')) {
     const u = await ensureUser(cq.from);
-    if (!u.phone) { u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; await save(); }
+    if (!u.phone) {
+      u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; await save();
+      await pool.query('UPDATE users SET phone=$2,data=$3::jsonb,updated_at=NOW() WHERE id=$1',[String(u.id),u.phone,JSON.stringify(u)]);
+      await pool.query('INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',[String(u.id),u.phone]);
+    }
     await tg('answerCallbackQuery', { callback_query_id: cq.id });
     return tg('sendMessage', { chat_id: cq.from.id, text: shown(u) });
   }
