@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS bot_usernames (
   rarity TEXT NOT NULL DEFAULT 'ordinary'
     CHECK (rarity IN ('ordinary','beautiful','rare')),
   owner_user_id TEXT,
+  reserved_request_id BIGINT REFERENCES bot_purchase_requests(id),
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   purchased_at TIMESTAMPTZ
