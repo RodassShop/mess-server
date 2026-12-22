@@ -64,7 +64,7 @@ function veygramPremiumKeyboard(rows) {
     const match = VEYGRAM_EMOJI_ENTRIES.find(([emoji]) => label.startsWith(emoji));
     const cleanLabel = match
       ? (label.slice(match[0].length).trimStart() || label)
-      : (label.replace(/^\\p{Extended_Pictographic}(?:\\uFE0F|\\uFE0E)?\\s*/u, '') || label);
+      : (label.replace(/^\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?\s*/u, '') || label);
     return {
       ...button,
       text: cleanLabel,
