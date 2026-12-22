@@ -249,8 +249,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       await admin('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
       const d=String(q.data||'');
       if(d==='home') return edit(admin,chat,msg.message_id,'<b>VEYGRAM ADMIN</b>\nВыбери раздел:',[
-        [{text:'📊 Статистика',callback_data:'stats'}],[{text:'📦 Заказы',callback_data:'orders'}],
+        [{text:'📊 Статистика',callback_data:'stats'}],[{text:'📦 Заказы',callback_data:'orders'}],[{text:'🧾 Заявки бота',callback_data:'botrequests'}],
         [{text:'💬 Поддержка',callback_data:'tickets'}],[{text:'🛍 Каталог',callback_data:'products'}],
+        [{text:'🛍 Каталог бота',callback_data:'botproducts'}],[{text:'🔖 Имена Veygram',callback_data:'botnames'}],
         [{text:'🎟 Промокоды',callback_data:'promos'}],[{text:'👥 Пользователи',callback_data:'users'}]
       ]);
       if(d==='stats') {
@@ -308,6 +309,57 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         const id=d.slice(6); await pool.query("UPDATE support_tickets SET status='closed',closed_at=NOW(),updated_at=NOW() WHERE id=$1",[id]);
         return edit(admin,chat,msg.message_id,`Обращение #${id} закрыто.`,[[{text:'Обращения',callback_data:'tickets'}]]);
       }
+      if(d==='botrequests') {
+        const r=await pool.query("SELECT id,product_title,total,payment_method,status FROM bot_purchase_requests ORDER BY id DESC LIMIT 20");
+        const rows=r.rows.map(x=>[{text:'#'+x.id+' · '+x.product_title+' · '+x.total+' '+x.payment_method+' · '+x.status,callback_data:'botreq:'+x.id}]);
+        rows.push([{text:'Меню',callback_data:'home'}]);
+        return edit(admin,chat,msg.message_id,r.rowCount?'🧾 <b>Заявки Veygram Bot</b>':'Заявок пока нет.',rows);
+      }
+      if(d.startsWith('botreq:')) {
+        const r=await pool.query('SELECT * FROM bot_purchase_requests WHERE id=$1',[Number(d.slice(6))]);
+        if(!r.rowCount)return edit(admin,chat,msg.message_id,'Заявка не найдена.');
+        const x=r.rows[0];
+        return edit(admin,chat,msg.message_id,'<b>Заявка #'+x.id+'</b>\nПользователь: <code>'+esc(x.user_id)+'</code>\nTelegram ID: <code>'+esc(x.telegram_id)+'</code>\nТовар: '+esc(x.product_title)+' · '+x.quantity+'\nСумма: '+esc(x.total)+' '+esc(x.payment_method)+'\nСтатус: '+esc(x.status),
+          [[{text:'Отметить выполненной',callback_data:'botdone:'+x.id}],[{text:'Отменить и вернуть в продажу',callback_data:'botcancel:'+x.id}],[{text:'Написать покупателю',url:'https://t.me/'+x.telegram_id}],[{text:'Назад',callback_data:'botrequests'}]]);
+      }
+      if(d.startsWith('botdone:')) {
+        const id=Number(d.slice(7));
+        const r=await pool.query("UPDATE bot_purchase_requests SET status='completed',updated_at=NOW() WHERE id=$1 AND status IN ('contact_pending','processing') RETURNING *",[id]);
+        if(!r.rowCount)return edit(admin,chat,msg.message_id,'Заявка уже закрыта или не найдена.');
+        if(r.rows[0].product_type==='veygram_username') {
+          const usernameId=Number(String(r.rows[0].product_code).replace('username:',''));
+          await pool.query('UPDATE bot_usernames SET owner_user_id=$1,active=FALSE,purchased_at=NOW(),reserved_request_id=NULL WHERE id=$2',[String(r.rows[0].user_id),usernameId]);
+        }
+        return edit(admin,chat,msg.message_id,'Заявка отмечена выполненной. Фактическую выдачу номера/товара нужно завершить вручную.',[[{text:'Заявки',callback_data:'botrequests'}],[{text:'Меню',callback_data:'home'}]]);
+      }
+      if(d.startsWith('botcancel:')) {
+        const id=Number(d.slice(9)),c=await pool.connect();
+        try {
+          await c.query('BEGIN');
+          const r=await c.query('SELECT * FROM bot_purchase_requests WHERE id=$1 FOR UPDATE',[id]);
+          if(!r.rowCount)throw new Error('Заявка не найдена.');
+          const x=r.rows[0];
+          if(x.status==='completed'||x.status==='cancelled')throw new Error('Заявка уже закрыта.');
+          if(x.product_type==='anonymous_number')await c.query('UPDATE bot_products SET quantity_available=LEAST(quantity_total,quantity_available+$1),updated_at=NOW() WHERE code=$2',[x.quantity,x.product_code]);
+          if(x.product_type==='veygram_username')await c.query('UPDATE bot_usernames SET reserved_request_id=NULL WHERE id=$1 AND reserved_request_id=$2',[Number(String(x.product_code).replace('username:','')),id]);
+          await c.query("UPDATE bot_purchase_requests SET status='cancelled',updated_at=NOW() WHERE id=$1",[id]);
+          await c.query('COMMIT');
+          return edit(admin,chat,msg.message_id,'Заявка отменена, товар снова доступен.',[[{text:'Заявки',callback_data:'botrequests'}]]);
+        } catch(e) { await c.query('ROLLBACK'); return edit(admin,chat,msg.message_id,esc(e.message)); }
+        finally { c.release(); }
+      }
+      if(d==='botproducts') {
+        adminStates.set(String(chat),{type:'botproduct'});
+        const r=await pool.query('SELECT code,title,product_type,quantity_available FROM bot_products ORDER BY id DESC LIMIT 30');
+        const t=r.rows.map(x=>x.code+' · '+x.title+' · '+(x.quantity_available===null?'∞':x.quantity_available)).join('\n');
+        return edit(admin,chat,msg.message_id,'🛍 <b>Каталог Veygram Bot</b>\n'+esc(t||'Пока пусто.')+'\n\nДобавить/обновить:\n<code>type | code | title | description | RUB | XTR | TON | stock</code>\nПример: <code>stars | stars_500 | 500 Stars | Внутренние Stars | 25 | - | - | ∞</code>',[[{text:'Меню',callback_data:'home'}]]);
+      }
+      if(d==='botnames') {
+        adminStates.set(String(chat),{type:'botname'});
+        const r=await pool.query('SELECT id,username,language,rarity FROM bot_usernames WHERE owner_user_id IS NULL ORDER BY id DESC LIMIT 30');
+        const t=r.rows.map(x=>'#'+x.id+' @'+x.username+' · '+x.language+'/'+x.rarity).join('\n');
+        return edit(admin,chat,msg.message_id,'🔖 <b>Имена Veygram</b>\n'+esc(t||'Свободных имён нет.')+'\n\nДобавить:\n<code>username | latin/cyrillic | ordinary/beautiful/rare</code>',[[{text:'Меню',callback_data:'home'}]]);
+      }
       if(d==='products') {
         const r=await pool.query('SELECT code,title,price,currency,active FROM catalog_items ORDER BY id DESC LIMIT 20');
         const t=r.rows.map(x=>`${x.active?'🟢':'⚪'} ${x.title} · ${x.price} ${x.currency} [${x.code}]`).join('\n');
@@ -332,8 +384,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     }
     const text=String(m.text||'').trim();
     if(text==='/start') return send(admin,chat,'<b>VEYGRAM ADMIN</b>\nЗакрытая панель владельца.',[
-      [{text:'📊 Статистика',callback_data:'stats'}],[{text:'📦 Заказы',callback_data:'orders'}],
+      [{text:'📊 Статистика',callback_data:'stats'}],[{text:'📦 Заказы',callback_data:'orders'}],[{text:'🧾 Заявки бота',callback_data:'botrequests'}],
       [{text:'💬 Поддержка',callback_data:'tickets'}],[{text:'🛍 Каталог',callback_data:'products'}],
+      [{text:'🛍 Каталог бота',callback_data:'botproducts'}],[{text:'🔖 Имена Veygram',callback_data:'botnames'}],
       [{text:'🎟 Промокоды',callback_data:'promos'}],[{text:'👥 Пользователи',callback_data:'users'}]
     ]);
     const st=adminStates.get(String(chat));
@@ -347,6 +400,31 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       const tg=t.rows[0].user_id;
       if(tg) await customer('sendMessage',{chat_id:tg,text:'💬 Ответ поддержки Veygram:\n'+text}).catch(()=>{});
       adminStates.delete(String(chat)); return send(admin,chat,'Ответ сохранён и отправлен, если Telegram привязан.');
+    }
+    if(st?.type==='botproduct') {
+      const p=text.split('|').map(x=>x.trim());
+      if(p.length!==8)return send(admin,chat,'Нужно 8 полей через |.');
+      const [type,code,title,description,rub,xtr,ton,stock]=p;
+      if(!['anonymous_number','veygram_username','stars'].includes(type)||!/^[a-zA-Z0-9_-]{2,80}$/.test(code)||!title)return send(admin,chat,'Проверь тип, код и название.');
+      const prices={};
+      for(const [currency,value] of [['RUB',rub],['XTR',xtr],['TON',ton]])if(value&&value!=='-'){const n=Number(value);if(!Number.isFinite(n)||n<=0)return send(admin,chat,'Цена должна быть положительным числом.');prices[currency]=n;}
+      const quantity=stock==='∞'||stock==='-'?null:Number(stock);
+      if(quantity!==null&&(!Number.isSafeInteger(quantity)||quantity<0))return send(admin,chat,'Остаток должен быть целым числом или ∞.');
+      await pool.query("INSERT INTO bot_products(product_type,code,title,description,prices,quantity_total,quantity_available,active) VALUES($1,$2,$3,$4,$5::jsonb,$6,$6,TRUE) ON CONFLICT(code) DO UPDATE SET product_type=EXCLUDED.product_type,title=EXCLUDED.title,description=EXCLUDED.description,prices=EXCLUDED.prices,quantity_total=EXCLUDED.quantity_total,quantity_available=EXCLUDED.quantity_available,active=TRUE,updated_at=NOW()",
+        [type,code,title,description,JSON.stringify(prices),quantity]);
+      adminStates.delete(String(chat));return send(admin,chat,'Товар сохранён в каталоге бота.');
+    }
+    if(st?.type==='botname') {
+      const p=text.split('|').map(x=>x.trim());
+      if(p.length!==3)return send(admin,chat,'Формат: username | latin/cyrillic | ordinary/beautiful/rare');
+      const username=p[0].replace(/^@/,'');
+      const isCyr=/[а-яё]/i.test(username);
+      if((! /^[a-z0-9_]{5,32}$/i.test(username)&&! /^[а-яё0-9_]{3,32}$/i.test(username))||
+        p[1] !== (isCyr?'cyrillic':'latin')||!['ordinary','beautiful','rare'].includes(p[2]))
+        return send(admin,chat,'Проверь имя, язык и редкость.');
+      await pool.query("INSERT INTO bot_usernames(username,normalized_username,language,rarity) VALUES($1,$2,$3,$4) ON CONFLICT(normalized_username) DO UPDATE SET active=TRUE,owner_user_id=NULL,reserved_request_id=NULL,rarity=EXCLUDED.rarity",
+        [username,username.toLowerCase(),p[1],p[2]]);
+      adminStates.delete(String(chat));return send(admin,chat,'Имя добавлено в маркетплейс.');
     }
     if(st?.type==='product') {
       const p=text.split('|').map(x=>x.trim());
