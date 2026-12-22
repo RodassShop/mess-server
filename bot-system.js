@@ -159,7 +159,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     if(q){
       await customer('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
       const d=String(q.data||'');
-      if(d==='home')return home(msg.message_id);
+      if(d==='home'){customerStates.delete(tgId);return home(msg.message_id);}
       if(d==='catalog')return products('stars');
       if(d==='anon')return products('anonymous_number');
       if(d==='usernames')return names();
@@ -228,7 +228,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       return;
     }
     const text=String(m.text||'').trim();
-    if(text==='/start'||text==='/menu')return home();
+    if(text==='/start'||text==='/menu'){customerStates.delete(tgId);return home();}
     const state=customerStates.get(tgId);
     if(state?.type==='promo'){
       customerStates.delete(tgId);
