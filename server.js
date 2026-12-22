@@ -23,8 +23,13 @@ const veygramBots = createBotHandlers(pool, {
   customerToken: VEYGRAM_BOT_TOKEN,
   adminToken: process.env.ADMIN_BOT_TOKEN,
   adminId: process.env.ADMIN_ID,
+  adminPhone: String(process.env.ADMIN_PHONE || '').replace(/\D/g, ''),
   tgApi: TG_API,
-  seller: process.env.VEYGRAM_SELLER_USERNAME || 'rodass9'
+  seller: process.env.VEYGRAM_SELLER_USERNAME || 'rodass9',
+  onStarsCredit: (userId, amount) => {
+    const user = db.users[String(userId)];
+    if (user) user.stars = (Number(user.stars) || 0) + Number(amount);
+  }
 });
 
 
@@ -638,11 +643,27 @@ async function ensureUser(from) {
   let u = db.users[from.id];
   if (!u) u = db.users[from.id] = { id: from.id, name: from.first_name || 'Пользователь', phone: null, stars: 0 };
   u.contacts = Array.isArray(u.contacts) ? u.contacts : [];
+  u.username = from.username || u.username || null;
   if (ADMIN_ID && String(from.id) === ADMIN_ID && /^\d{3,6}$/.test(ADMIN_PHONE) && u.phone !== ADMIN_PHONE && (!db.phones[ADMIN_PHONE] || db.phones[ADMIN_PHONE] === u.id)) {
     if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
   }
   if (u.phone && u.phone !== ADMIN_PHONE && !/^[17]\d{10}$/.test(u.phone)) { delete db.phones[u.phone]; u.phone = null; } // старый формат
   await save();
+  const id=String(u.id);
+  await pool.query(
+    `INSERT INTO users(id,name,username,phone,stars,ton,premium_until,data)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+     ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,username=EXCLUDED.username,
+       phone=EXCLUDED.phone,stars=EXCLUDED.stars,ton=EXCLUDED.ton,
+       premium_until=EXCLUDED.premium_until,data=EXCLUDED.data,updated_at=NOW()`,
+    [id,u.name||'Пользователь',u.username,u.phone||null,Number(u.stars||0),
+     Number(u.ton||0),Number(u.premiumUntil||0),JSON.stringify(u)]
+  );
+  await pool.query('UPDATE user_phones SET is_primary=FALSE WHERE user_id=$1',[id]);
+  if(u.phone) await pool.query(
+    'INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',
+    [id,String(u.phone)]
+  );
   return u;
 }
 const shown = u => `Ваш номер: ${fmt(u.phone)}\n\nВведите его в приложении. Код входа придёт сюда, в этот чат.`;
@@ -650,7 +671,11 @@ async function onUpdate(up) {
   const cq = up.callback_query;
   if (cq && cq.from && /^p:[17]$/.test(cq.data || '')) {
     const u = await ensureUser(cq.from);
-    if (!u.phone) { u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; await save(); }
+    if (!u.phone) {
+      u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; await save();
+      await pool.query('UPDATE users SET phone=$2,data=$3::jsonb,updated_at=NOW() WHERE id=$1',[String(u.id),u.phone,JSON.stringify(u)]);
+      await pool.query('INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',[String(u.id),u.phone]);
+    }
     await tg('answerCallbackQuery', { callback_query_id: cq.id });
     return tg('sendMessage', { chat_id: cq.from.id, text: shown(u) });
   }
