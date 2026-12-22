@@ -324,13 +324,30 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       }
       if(d.startsWith('botdone:')) {
         const id=Number(d.slice(7));
-        const r=await pool.query("UPDATE bot_purchase_requests SET status='completed',updated_at=NOW() WHERE id=$1 AND status IN ('contact_pending','processing') RETURNING *",[id]);
+        const r=await pool.query("SELECT * FROM bot_purchase_requests WHERE id=$1 AND status IN ('contact_pending','processing')",[id]);
         if(!r.rowCount)return edit(admin,chat,msg.message_id,'Заявка уже закрыта или не найдена.');
-        if(r.rows[0].product_type==='veygram_username') {
-          const usernameId=Number(String(r.rows[0].product_code).replace('username:',''));
-          await pool.query('UPDATE bot_usernames SET owner_user_id=$1,active=FALSE,purchased_at=NOW(),reserved_request_id=NULL WHERE id=$2',[String(r.rows[0].user_id),usernameId]);
+        const request=r.rows[0],orderId=crypto.randomUUID();
+        let itemType=request.product_type,metadata={};
+        if(itemType==='anonymous_number'){itemType='phone_number';metadata.number=request.product_title;}
+        else if(itemType==='veygram_username'){metadata.username=request.product_title;}
+        else if(itemType==='stars'){metadata.stars=Number(String(request.product_code).split('_')[1]);}
+        const items=[{code:request.product_code,title:request.product_title,item_type:itemType,metadata,quantity:request.quantity}];
+        const existing=await pool.query('SELECT id FROM orders WHERE idempotency_key=$1',['bot-request:'+id]);
+        let actualOrderId=existing.rows[0]?.id;
+        if(!actualOrderId){
+          const created=await pool.query("INSERT INTO orders(id,user_id,status,total,currency,idempotency_key,items,paid_at) VALUES($1,$2,'paid',0,'MANUAL',$3,$4::jsonb,NOW()) RETURNING id",
+            [orderId,String(request.user_id),'bot-request:'+id,JSON.stringify(items)]);
+          actualOrderId=created.rows[0].id;
         }
-        return edit(admin,chat,msg.message_id,'Заявка отмечена выполненной. Фактическую выдачу номера/товара нужно завершить вручную.',[[{text:'Заявки',callback_data:'botrequests'}],[{text:'Меню',callback_data:'home'}]]);
+        await pool.query("INSERT INTO order_fulfillments(order_id,status,idempotency_key) VALUES($1,'pending',$2) ON CONFLICT(order_id) DO NOTHING",[actualOrderId,'bot-request:'+id]);
+        const delivered=await shop.fulfillOrder(pool,actualOrderId);
+        if(!delivered.completed)return edit(admin,chat,msg.message_id,'Не удалось завершить выдачу. Заявка осталась открытой.');
+        await pool.query("UPDATE bot_purchase_requests SET status='completed',updated_at=NOW() WHERE id=$1",[id]);
+        if(request.product_type==='veygram_username'){
+          const usernameId=Number(String(request.product_code).replace('username:',''));
+          await pool.query('UPDATE bot_usernames SET owner_user_id=$1,active=FALSE,purchased_at=NOW(),reserved_request_id=NULL WHERE id=$2',[String(request.user_id),usernameId]);
+        }
+        return edit(admin,chat,msg.message_id,'✅ Оплата подтверждена владельцем, товар выдан и записан в активы аккаунта.',[[{text:'Заявки',callback_data:'botrequests'}],[{text:'Меню',callback_data:'home'}]]);
       }
       if(d.startsWith('botcancel:')) {
         const id=Number(d.slice(9)),c=await pool.connect();
@@ -391,15 +408,17 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     ]);
     const st=adminStates.get(String(chat));
     if(st?.type==='reply') {
-      const t=await pool.query(`SELECT user_id FROM support_tickets WHERE id=$1`,[st.ticket]);
-      if(!t.rowCount) return send(admin,chat,'Обращение не найдено.');
-      await pool.query(`INSERT INTO support_messages(ticket_id,sender_type,message_type,text) VALUES($1,'admin','text',$2)`,[st.ticket,text]);
-      await pool.query("UPDATE support_tickets SET status='in_progress',updated_at=NOW() WHERE id=$1",[st.ticket]);
-      // Forward answer to the customer's Telegram chat only when account linkage is present.
-      const u=await pool.query(`SELECT data FROM users WHERE id=$1`,[String(t.rows[0].user_id)]);
-      const tg=t.rows[0].user_id;
-      if(tg) await customer('sendMessage',{chat_id:tg,text:'💬 Ответ поддержки Veygram:\n'+text}).catch(()=>{});
-      adminStates.delete(String(chat)); return send(admin,chat,'Ответ сохранён и отправлен, если Telegram привязан.');
+      const t=await pool.query('SELECT user_id FROM support_tickets WHERE id=$1',[st.ticket]);
+      if(!t.rowCount)return send(admin,chat,'Обращение не найдено.');
+      const kind=m.photo?'photo':m.video?'video':m.document?'document':m.voice?'voice':m.audio?'audio':m.animation?'animation':'text';
+      const file=m.photo?.slice(-1)[0]?.file_id||m.video?.file_id||m.document?.file_id||m.voice?.file_id||m.audio?.file_id||m.animation?.file_id||null;
+      await pool.query("INSERT INTO support_messages(ticket_id,sender_type,message_type,text,file_id) VALUES($1,'admin',$2,$3,$4)",[st.ticket,kind,text,file]);
+      await pool.query("UPDATE support_tickets SET status='in_progress',closed_at=NULL,updated_at=NOW() WHERE id=$1",[st.ticket]);
+      const tg=String(t.rows[0].user_id);
+      await customer('copyMessage',{chat_id:tg,from_chat_id:chat,message_id:m.message_id}).catch(async()=>{
+        if(text)await customer('sendMessage',{chat_id:tg,text:'💬 Ответ поддержки Veygram:\n'+text}).catch(()=>{});
+      });
+      adminStates.delete(String(chat));return send(admin,chat,'Ответ сохранён и отправлен пользователю.');
     }
     if(st?.type==='botproduct') {
       const p=text.split('|').map(x=>x.trim());
