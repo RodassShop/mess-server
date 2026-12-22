@@ -642,11 +642,27 @@ async function ensureUser(from) {
   let u = db.users[from.id];
   if (!u) u = db.users[from.id] = { id: from.id, name: from.first_name || 'Пользователь', phone: null, stars: 0 };
   u.contacts = Array.isArray(u.contacts) ? u.contacts : [];
+  u.username = from.username || u.username || null;
   if (ADMIN_ID && String(from.id) === ADMIN_ID && /^\d{3,6}$/.test(ADMIN_PHONE) && u.phone !== ADMIN_PHONE && (!db.phones[ADMIN_PHONE] || db.phones[ADMIN_PHONE] === u.id)) {
     if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
   }
   if (u.phone && u.phone !== ADMIN_PHONE && !/^[17]\d{10}$/.test(u.phone)) { delete db.phones[u.phone]; u.phone = null; } // старый формат
   await save();
+  const id=String(u.id);
+  await pool.query(
+    \`INSERT INTO users(id,name,username,phone,stars,ton,premium_until,data)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+     ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,username=EXCLUDED.username,
+       phone=EXCLUDED.phone,stars=EXCLUDED.stars,ton=EXCLUDED.ton,
+       premium_until=EXCLUDED.premium_until,data=EXCLUDED.data,updated_at=NOW()\`,
+    [id,u.name||'Пользователь',u.username,u.phone||null,Number(u.stars||0),
+     Number(u.ton||0),Number(u.premiumUntil||0),JSON.stringify(u)]
+  );
+  await pool.query('UPDATE user_phones SET is_primary=FALSE WHERE user_id=$1',[id]);
+  if(u.phone) await pool.query(
+    'INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',
+    [id,String(u.phone)]
+  );
   return u;
 }
 const shown = u => `Ваш номер: ${fmt(u.phone)}\n\nВведите его в приложении. Код входа придёт сюда, в этот чат.`;
