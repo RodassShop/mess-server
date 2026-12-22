@@ -323,7 +323,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         const id=d.slice(7),r=await pool.query(`SELECT t.*,m.sender_type,m.text,m.message_type,m.created_at AS msg_at FROM support_tickets t LEFT JOIN LATERAL (SELECT * FROM support_messages WHERE ticket_id=t.id ORDER BY id DESC LIMIT 1) m ON TRUE WHERE t.id=$1`,[id]);
         if(!r.rowCount) return edit(admin,chat,msg.message_id,'Обращение не найдено.');
         const x=r.rows[0]; adminStates.set(String(chat),{type:'reply',ticket:id});
-        return edit(admin,chat,msg.message_id,`Обращение #${id}\nПользователь: ${x.user_id}\nСтатус: ${x.status}\nПоследнее сообщение (${x.sender_type||'—'}):\n${esc(x.text||'[вложение]')}\n\nОтправь ответ отдельным сообщением.`,[[{text:'Закрыть обращение',callback_data:`close:${id}`}],[{text:'Меню',callback_data:'home'}]]);
+        return edit(admin,chat,msg.message_id,`Обращение #${id}\nПользователь: ${x.user_id}\nСтатус: ${x.status}\nПоследнее сообщение (${x.sender_type||'—'}):\n${esc(x.text||'[вложение]')}\n\nОтправь ответ отдельным сообщением.`,[[{text:'Ответить',callback_data:`reply:${id}`}],[{text:x.status==='closed'?'Открыть обращение':'Закрыть обращение',callback_data:`toggle-ticket:${id}`}],[{text:'Меню',callback_data:'home'}]]);
+      }
+      if(d.startsWith('toggle-ticket:')) {
+        const id=d.slice(13),r=await pool.query("UPDATE support_tickets SET status=CASE WHEN status='closed' THEN 'open' ELSE 'closed' END,closed_at=CASE WHEN status='closed' THEN NULL ELSE NOW() END,updated_at=NOW() WHERE id=$1 RETURNING status",[id]);
+        return edit(admin,chat,msg.message_id,'Обращение #'+id+': '+(r.rows[0]?.status||'не найдено'),[[{text:'К обращениям',callback_data:'tickets'}]]);
       }
       if(d.startsWith('close:')) {
         const id=d.slice(6); await pool.query("UPDATE support_tickets SET status='closed',closed_at=NOW(),updated_at=NOW() WHERE id=$1",[id]);
