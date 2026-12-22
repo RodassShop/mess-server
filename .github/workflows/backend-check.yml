@@ -47,3 +47,7 @@ jobs:
           test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number'")" = "50"
           test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='stars'")" = "8"
           echo "All migrations passed; seeded 50 +888 numbers and 8 Stars packages."
+      - name: Smoke test commerce fulfillment
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/veygram_test
+        run: node tests/bot-commerce-smoke.js
