@@ -151,8 +151,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         await c.query('COMMIT');return {id:z.rows[0].id,title:'@'+x.username,total:price,currency:'RUB'};
       }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
     };
-    const showRequest=r=>{
+    const showRequest=async r=>{
       const note='Здравствуйте! Хочу купить в Veygram.\nТовар: '+r.title+'\nСумма: '+money(r.total,r.currency)+'\nЗаявка: #'+r.id+'\nVeygram ID: '+linked.id+'\nTelegram: @'+(from.username||'не указан');
+      if(adminToken&&adminId)await send(admin,adminId,'🧾 <b>Новая заявка #'+r.id+'</b>\\n'+esc(r.title)+' · '+esc(money(r.total,r.currency))+'\\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]]).catch(()=>{});
       return send(customer,chat,'✅ <b>Заявка #'+r.id+' создана.</b>\n'+esc(r.title)+'\nК оплате: <b>'+esc(money(r.total,r.currency))+'</b>\n\nДля завершения напиши продавцу @'+esc(seller)+'. Бот не показывает реквизиты и не принимает оплату автоматически.',
         [[{text:'✉️ Написать продавцу',url:sellerUrl(note)}],[{text:'📦 Мои покупки',callback_data:'purchases'}],[{text:'Меню',callback_data:'home'}]]);
     };
