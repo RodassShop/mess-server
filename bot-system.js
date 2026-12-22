@@ -79,7 +79,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         id=t.rows[0].id;
       }
       await c.query(`INSERT INTO support_messages(ticket_id,sender_type,message_type,text,file_id,metadata)
-        VALUES($1,'user',$2,$3,$4,$5::jsonb)`,[id,msg?.photo?'photo':msg?.video?'video':msg?.document?'document':'text',String(text||''),msg?.photo?.slice(-1)[0]?.file_id||msg?.video?.file_id||msg?.document?.file_id||null,JSON.stringify({telegram_chat_id:msg?.chat?.id})]);
+        VALUES($1,'user',$2,$3,$4,$5::jsonb)`,[id,msg?.photo?'photo':msg?.video?'video':msg?.document?'document':msg?.voice?'voice':msg?.audio?'audio':msg?.animation?'animation':msg?.video_note?'video_note':'text',String(text||''),msg?.photo?.slice(-1)[0]?.file_id||msg?.video?.file_id||msg?.document?.file_id||msg?.voice?.file_id||msg?.audio?.file_id||msg?.animation?.file_id||msg?.video_note?.file_id||null,JSON.stringify({telegram_chat_id:msg?.chat?.id})]);
       await c.query('COMMIT'); return id;
     } catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
   }
