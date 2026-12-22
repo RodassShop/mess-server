@@ -1,6 +1,7 @@
 // Сервер входа через Telegram-бота. Node 18+, без зависимостей.
 const http = require('http'), crypto = require('crypto'), fs = require('fs');
 const { Pool } = require('pg');
+const shop = require('./shop');
 
 const { BOT_TOKEN, TG_API = 'https://api.telegram.org', PORT = 8080,
   DATA_FILE = './data.json', WEBHOOK_SECRET = crypto.randomBytes(12).toString('hex') } = process.env;
@@ -13,6 +14,19 @@ const pool = new Pool({
   idleTimeoutMillis: 30000
 });
 pool.on('error', e => console.error('PostgreSQL pool error:', e.message));
+
+// Separate product bots: customer-facing Veygram Bot and owner-only Veygram Admin.
+const { createBotHandlers } = require('./bot-system');
+const VEYGRAM_BOT_TOKEN = process.env.VEYGRAM_BOT_TOKEN;
+const VEYGRAM_BOT_WEBHOOK_SECRET = process.env.VEYGRAM_BOT_WEBHOOK_SECRET || crypto.randomBytes(24).toString('hex');
+const veygramBots = createBotHandlers(pool, {
+  customerToken: VEYGRAM_BOT_TOKEN,
+  adminToken: process.env.ADMIN_BOT_TOKEN,
+  adminId: process.env.ADMIN_ID,
+  tgApi: TG_API,
+  seller: process.env.VEYGRAM_SELLER_USERNAME || 'rodass9'
+});
+
 
 let db = { users: {}, phones: {}, sessions: {} };
 try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
@@ -34,16 +48,30 @@ let dbReady = false;
 const processingUpdates = new Map();
 
 const save = () => {
-  const snapshot = JSON.stringify(db);
-  const task = saveQueue.then(() =>
-    pool.query(
-      `INSERT INTO veygram_state (id, data, updated_at)
-       VALUES (1, $1::jsonb, NOW())
-       ON CONFLICT (id) DO UPDATE
-       SET data = EXCLUDED.data, updated_at = NOW()`,
-      [snapshot]
-    )
-  );
+  const task = saveQueue.then(async () => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('veygram_state_sync'))"
+      );
+      const snapshot = JSON.stringify(db);
+      await client.query(
+        `INSERT INTO veygram_state (id, data, updated_at)
+         VALUES (1, $1::jsonb, NOW())
+         ON CONFLICT (id) DO UPDATE
+         SET data = EXCLUDED.data, updated_at = NOW()`,
+        [snapshot]
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
   saveQueue = task;
   task.catch(e => {
     console.error('FATAL: PostgreSQL save failed:', e.message);
@@ -90,6 +118,150 @@ async function processTelegramUpdate(source, up, handler) {
   }
 }
 
+
+async function importLegacyUsers() {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    let userCount = 0;
+    let phoneCount = 0;
+
+    for (const u of Object.values(db.users || {})) {
+      if (!u || u.id == null) continue;
+
+      const premiumUntil = Number(u.premiumUntil || 0);
+
+      const result = await client.query(
+        `INSERT INTO users
+          (id, name, username, phone, stars, ton, premium_until, data)
+         VALUES ($1, $2, $3, $4, $5, $6,
+                 $7,
+                 $8::jsonb)
+         ON CONFLICT DO NOTHING`,
+        [
+          String(u.id),
+          u.name || 'Пользователь',
+          u.username || null,
+          u.phone || null,
+          Number(u.stars || 0),
+          Number(u.ton || 0),
+          premiumUntil,
+          JSON.stringify(u)
+        ]
+      );
+
+      userCount += result.rowCount;
+    }
+
+    const phones = new Map();
+
+    for (const [phone, userId] of Object.entries(db.phones || {})) {
+      if (phone && userId != null && db.users[String(userId)]) {
+        phones.set(String(phone), String(userId));
+      }
+    }
+
+    for (const u of Object.values(db.users || {})) {
+      if (!u || u.id == null || !u.phone) continue;
+
+      const phone = String(u.phone);
+      if (!phones.has(phone)) {
+        phones.set(phone, String(u.id));
+      }
+    }
+
+    for (const [phone, userId] of phones) {
+      const existing = await client.query(
+        'SELECT user_id FROM user_phones WHERE phone = $1',
+        [phone]
+      );
+
+      if (existing.rowCount &&
+          String(existing.rows[0].user_id) !== userId) {
+        throw new Error('Phone ownership conflict: ' + phone);
+      }
+
+      const result = await client.query(
+        `INSERT INTO user_phones
+          (phone, user_id, is_primary)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (phone) DO NOTHING`,
+        [
+          phone,
+          userId,
+          String(db.users[userId].phone || '') === phone
+        ]
+      );
+
+      phoneCount += result.rowCount;
+    }
+
+    await client.query('COMMIT');
+
+    console.log('Legacy users imported:', userCount);
+    console.log('Legacy phones imported:', phoneCount);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+
+async function importLegacyUsernames() {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    let imported = 0;
+    let conflicts = 0;
+
+    for (const u of Object.values(db.users || {})) {
+      if (!u || u.id == null || !u.username) continue;
+
+      const username = String(u.username).trim().replace(/^@/, '');
+      const normalized = username.toLowerCase();
+
+      if (!/^[a-z0-9_]{5,32}$/.test(normalized)) continue;
+
+      const result = await client.query(
+        `INSERT INTO usernames
+          (username, normalized_username, user_id, language, source, status)
+         VALUES ($1, $2, $3, 'latin', 'free', 'owned')
+         ON CONFLICT (normalized_username) DO NOTHING`,
+        [username, normalized, String(u.id)]
+      );
+
+      if (result.rowCount) imported++;
+      else {
+        const owner = await client.query(
+          'SELECT user_id FROM usernames WHERE normalized_username = $1',
+          [normalized]
+        );
+
+        if (owner.rowCount &&
+            String(owner.rows[0].user_id) !== String(u.id)) {
+          conflicts++;
+          throw new Error('Username ownership conflict: ' + normalized);
+        }
+      }
+    }
+
+    await client.query('COMMIT');
+    console.log('Legacy usernames imported:', imported);
+    console.log('Username conflicts:', conflicts);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function initDb() {
   if (!process.env.DATABASE_URL)
     throw new Error('DATABASE_URL is not configured');
@@ -101,6 +273,44 @@ async function initDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS veygram_schema_migrations (
+      name TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  const migrationDir = __dirname + '/migrations';
+  const migrationFiles = fs.readdirSync(migrationDir)
+    .filter(name => /^\d+_.*\.sql$/.test(name))
+    .sort();
+
+  for (const name of migrationFiles) {
+    const existing = await pool.query(
+      'SELECT 1 FROM veygram_schema_migrations WHERE name = $1',
+      [name]
+    );
+
+    if (existing.rowCount) {
+      console.log('Migration already applied:', name);
+      continue;
+    }
+
+    const migrationSql = fs.readFileSync(
+      migrationDir + '/' + name,
+      'utf8'
+    );
+
+    await pool.query(migrationSql);
+
+    await pool.query(
+      'INSERT INTO veygram_schema_migrations (name) VALUES ($1)',
+      [name]
+    );
+
+    console.log('Migration applied:', name);
+  }
 
   const result = await pool.query(
     'SELECT data FROM veygram_state WHERE id = 1'
@@ -117,6 +327,9 @@ async function initDb() {
     );
     console.log('Neon PostgreSQL: initial state imported');
   }
+
+  await importLegacyUsers();
+  await importLegacyUsernames();
   dbReady = true;
   console.log('Database initialization complete');
 }
@@ -162,7 +375,7 @@ medal|🏅|Медаль|220|20000
 slice|🍰|Торт-кусочек|220|20000`.split('\n').map(l => { const [id, emoji, name, price, total] = l.split('|'); return { id, emoji, name, price: +price, total: +total || 0 }; });
 const GIFT = Object.fromEntries(GIFTS.map(g => [g.id, g]));
 GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] = g.total; });
-const BONUS = 1500, BONUS_TON = 15, PREMIUM_DAYS = 365; // при первом входе (виртуальные, только внутри приложения)
+const BONUS = 2000, BONUS_TON = 15, PREMIUM_DAYS = 365; // при первом входе (виртуальные, только внутри приложения)
 const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); if (db.msgs.length > 3000) db.msgs.splice(0, 500); };
 const pub = u => ({ phone: u.phone, name: u.name, username: u.username || '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
 const digits = s => String(s || '').replace(/\D/g, '');
@@ -476,7 +689,14 @@ const server = http.createServer(async (req, res) => {
       if (req.headers['x-telegram-bot-api-secret-token'] !== ADMIN_WEBHOOK_SECRET)
         return json(res, 403, {});
       const up = await readBody(req);
-      await processTelegramUpdate('admin', up, onAdminUpdate);
+      await processTelegramUpdate('admin', up, veygramBots.onAdmin);
+      return json(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url === '/tg-veygram/' + VEYGRAM_BOT_WEBHOOK_SECRET) {
+      if (req.headers['x-telegram-bot-api-secret-token'] !== VEYGRAM_BOT_WEBHOOK_SECRET)
+        return json(res, 403, {});
+      const up = await readBody(req);
+      await processTelegramUpdate('veygram-customer', up, veygramBots.onCustomer);
       return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && url === '/tg/' + WEBHOOK_SECRET) {
@@ -518,6 +738,83 @@ const server = http.createServer(async (req, res) => {
       return json(res, 403, { error: 'Нет прав администратора.' });
 
     const q = new URL(req.url, 'http://x').searchParams;
+
+    // ---- VEYGRAM SHOP ORDERS
+
+    if (req.method === 'POST' && url === '/api/orders') {
+      const body = await readBody(req);
+
+      try {
+        const order = await shop.createOrder(pool, me.id, body);
+        return json(res, 201, { ok: true, order });
+      } catch (e) {
+        const known = [
+          'Некорректный товар.',
+          'Некорректное количество.',
+          'Неизвестный способ оплаты.',
+          'Некорректный ключ заказа.',
+          'Конфликт ключа заказа.',
+          'Ключ заказа уже использован с другими параметрами.',
+          'Товар не найден или недоступен.',
+          'У товара не настроена цена.',
+          'Недостаточно товара на складе.',
+          'Некорректная стоимость товара.'
+        ];
+
+        return json(
+          e.message === 'Ключ заказа уже использован с другими параметрами.'
+            ? 409
+            : known.includes(e.message) ? 400 : 500,
+          {
+          error: known.includes(e.message)
+            ? e.message
+            : 'Не удалось создать заказ.'
+        });
+      }
+    }
+
+    if (req.method === 'GET' && url === '/api/orders') {
+      const orders = await shop.listOrders(pool, me.id);
+      return json(res, 200, orders);
+    }
+
+    const orderMatch = url.match(/^\/api\/orders\/([0-9a-f-]{36})$/i);
+
+    if (req.method === 'GET' && orderMatch) {
+      const order = await shop.getOrder(pool, me.id, orderMatch[1]);
+
+      if (!order)
+        return json(res, 404, { error: 'Заказ не найден.' });
+
+      return json(res, 200, order);
+    }
+
+
+    // ---- VEYGRAM SHOP PAYMENT CREATION
+    const paymentMatch = url.match(/^\/api\/orders\/([0-9a-f-]{36})\/payment$/i);
+    if (req.method === 'POST' && paymentMatch) {
+      const body = await readBody(req);
+      try {
+        const payment = await shop.createPayment(
+          pool, me.id, paymentMatch[1], body.provider
+        );
+        return json(res, 201, { ok: true, payment });
+      } catch (e) {
+        const known = [
+          'Неподдерживаемый способ оплаты.',
+          'Заказ не найден.',
+          'Заказ уже не ожидает оплаты.',
+          'Способ оплаты не совпадает с заказом.',
+          'Срок оплаты заказа истёк.'
+        ];
+        return json(
+          res,
+          known.includes(e.message) ? 400 : 500,
+          { error: known.includes(e.message) ? e.message : 'Не удалось создать платёж.' }
+        );
+      }
+    }
+
     if (req.method === 'GET' && url === '/api/me') return json(res, 200, pub(me));
     if (req.method === 'POST' && url === '/api/profile') {
       const b = await readBody(req);
@@ -689,8 +986,20 @@ async function startServer() {
       secret_token: ADMIN_WEBHOOK_SECRET,
       allowed_updates: ['message', 'callback_query']
     }).catch(e => ({ error: e.message }));
-    console.log('admin webhook', JSON.stringify(r));
+    console.log('Veygram Admin webhook', JSON.stringify(r));
   } else console.log('Admin bot not configured: check ADMIN_BOT_TOKEN, ADMIN_ID, PUBLIC_URL');
+
+  if (VEYGRAM_BOT_TOKEN && PUBLIC_URL) {
+    const r = await fetch(TG_API + '/bot' + VEYGRAM_BOT_TOKEN + '/setWebhook', {
+      method: 'POST', headers: {'content-type':'application/json'},
+      body: JSON.stringify({
+        url: PUBLIC_URL + '/tg-veygram/' + VEYGRAM_BOT_WEBHOOK_SECRET,
+        secret_token: VEYGRAM_BOT_WEBHOOK_SECRET,
+        allowed_updates: ['message', 'callback_query']
+      })
+    }).then(x => x.json()).catch(e => ({error:e.message}));
+    console.log('Veygram Bot webhook', JSON.stringify(r));
+  } else console.log('Veygram Bot not configured: set VEYGRAM_BOT_TOKEN and PUBLIC_URL');
 
   if (BOT_TOKEN && PUBLIC_URL) {
     const r = await tg('setWebhook', { url: `${PUBLIC_URL}/tg/${WEBHOOK_SECRET}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }).catch(e => ({ error: e.message }));
