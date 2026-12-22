@@ -281,7 +281,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const assets=await pool.query('SELECT asset_code FROM shop_user_assets WHERE user_id=$1 ORDER BY id DESC LIMIT 15',[String(u.id)]);
  const statusLabel={contact_pending:'Ожидает связи с продавцом',completed:'Выполнена',cancelled:'Отменена'};
  const lines=r.rows.map(x=>'#'+x.id+' · '+x.product_title+' · '+priceText(x.total,x.payment_method)+' · '+(statusLabel[x.status]||x.status));
- return edit(customer,chat,msg.message_id,'<b> Мои покупки</b>\n\nЗаявки:\n'+esc(lines.join('\n')||'Пока нет заявок.')+'\n\nВыдано:\n'+esc(assets.rows.map(x=>x.asset_code).join('\n')||'Пока ничего не выдано.'),
+ return edit(customer,chat,msg.message_id,'<b>Мои покупки</b>\n\nЗаявки:\n'+esc(lines.join('\n')||'Пока нет заявок.')+'\n\nВыдано:\n'+esc(assets.rows.map(x=>x.asset_code).join('\n')||'Пока ничего не выдано.'),
  [[{text:'Связаться с продавцом',url:sellerUrl('Мои заявки Veygram. ID '+u.id)}],[{text:'Меню',callback_data:'home'}]]);
  }
  if(d==='profile'){
@@ -290,7 +290,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const n=await pool.query("SELECT asset_code FROM shop_user_assets WHERE user_id=$1 AND asset_type='phone_number' ORDER BY id DESC",[String(u.id)]);
  return edit(customer,chat,msg.message_id,'<b>Профиль</b>\nИмя: '+esc(u.name||'—')+'\nTelegram ID: <code>'+esc(tgId)+'</code>\nTelegram: @'+esc(from.username||'не указан')+'\nАнонимные номера: '+esc(n.rows.map(x=>x.asset_code).join(', ')||'нет')+'\nЮзернеймы: '+esc(r.rows.map(x=>'@'+String(x.username).replace(/^@/,'')).join(', ')||'нет'),[[{text:'Меню',callback_data:'home'}]]);
  }
- if(d==='promo_history') { const u=await requireUser();if(!u)return; const r=await pool.query('SELECT pc.code,pr.status,pr.created_at FROM promo_redemptions pr JOIN promo_codes pc ON pc.id=pr.promo_id WHERE pr.user_id=$1 ORDER BY pr.id DESC LIMIT 20',[String(u.id)]); const lines=r.rows.map(x=>x.code+' · '+x.status+' · '+new Date(x.created_at).toLocaleString('ru-RU')); return edit(customer,chat,msg.message_id,'<b> История промокодов</b>\n'+esc(lines.join('\n')||'Пока пусто.'),[[{text:'Меню',callback_data:'home'}]]); }
+ if(d==='promo_history') { const u=await requireUser();if(!u)return; const r=await pool.query('SELECT pc.code,pr.status,pr.created_at FROM promo_redemptions pr JOIN promo_codes pc ON pc.id=pr.promo_id WHERE pr.user_id=$1 ORDER BY pr.id DESC LIMIT 20',[String(u.id)]); const statusLabel={pending:'На проверке',approved:'Одобрен',rejected:'Отклонён'}; const lines=r.rows.map(x=>x.code+' · '+(statusLabel[x.status]||x.status)+' · '+new Date(x.created_at).toLocaleString('ru-RU')); return edit(customer,chat,msg.message_id,'<b>История промокодов</b>\n'+esc(lines.join('\n')||'Пока пусто.'),[[{text:'Меню',callback_data:'home'}]]); }
  if(d==='promo'){customerStates.set(tgId,{type:'promo'});return edit(customer,chat,msg.message_id,'Отправь промокод одним сообщением.',[[{text:'Отмена',callback_data:'home'}]]);}
  if(d==='support_history') {
  const u=await userByTg(tgId);
@@ -357,7 +357,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(q) {
  await admin('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
  const d=String(q.data||'');
- if(d==='home') { adminStates.delete(String(chat)); return edit(admin,chat,msg.message_id,'<b>VEYGRAM ADMIN</b>\\nПанель управления:',[
+ if(d==='home') { adminStates.delete(String(chat)); return edit(admin,chat,msg.message_id,'<b>VEYGRAM ADMIN</b>\nПанель управления:',[
   [{text:'Статистика',callback_data:'stats'},{text:'Заказы',callback_data:'orders'}],
   [{text:'Заявки бота',callback_data:'botrequests'},{text:'Поддержка',callback_data:'tickets'}],
   [{text:'Каталог',callback_data:'products'},{text:'Каталог бота',callback_data:'botproducts'}],
@@ -538,7 +538,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  return;
  }
  const text=String(m.text||'').trim();
- if(text==='/start') { adminStates.delete(String(chat)); return send(admin,chat,'<b>VEYGRAM ADMIN</b>\\nЗакрытая панель владельца.',[
+ if(text==='/start') { adminStates.delete(String(chat)); return send(admin,chat,'<b>VEYGRAM ADMIN</b>\nЗакрытая панель владельца.',[
   [{text:'Статистика',callback_data:'stats'},{text:'Заказы',callback_data:'orders'}],
   [{text:'Заявки бота',callback_data:'botrequests'},{text:'Поддержка',callback_data:'tickets'}],
   [{text:'Каталог',callback_data:'products'},{text:'Каталог бота',callback_data:'botproducts'}],
