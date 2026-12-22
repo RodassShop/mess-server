@@ -573,6 +573,8 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
           if (!updated.rowCount) {
             throw new Error('Пользователь не найден в состоянии Veygram.');
           }
+          await client.query('UPDATE users SET stars=stars+$2, updated_at=NOW() WHERE id=$1',
+            [String(order.user_id), amount * quantity]);
           onStarsCredit(String(order.user_id), amount * quantity);
           appliedCredits.push([String(order.user_id), amount * quantity]);
         }
