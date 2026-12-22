@@ -95,7 +95,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       [{text:'🔖 Имена Veygram',callback_data:'usernames'}],
       [{text:'📦 Мои покупки',callback_data:'purchases'}],
       [{text:'🎟 Промокод',callback_data:'promo'}],
-      [{text:'💬 Поддержка',callback_data:'support'}],
+      [{text:'💬 Поддержка',callback_data:'support'}],[{text:'📨 Мои обращения',callback_data:'support_history'}],
       [{text:'👤 Профиль',callback_data:'profile'}]
     ];
     const home=id=>id?edit(customer,chat,id,'<b>VEYGRAM</b>\nМагазин, анонимные номера, имена и поддержка.',menu):
@@ -206,6 +206,24 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
         return edit(customer,chat,msg.message_id,'<b>👤 Профиль</b>\nИмя: '+esc(u.name||'—')+'\nVeygram ID: <code>'+esc(u.id)+'</code>\nТелефон: <code>'+esc(u.phone||'—')+'</code>\nTelegram: @'+esc(from.username||'не указан')+'\nИмена: '+esc(r.rows.map(x=>'@'+String(x.username).replace(/^@/,'')).join(', ')||'нет'),[[{text:'Меню',callback_data:'home'}]]);
       }
       if(d==='promo'){customerStates.set(tgId,{type:'promo'});return edit(customer,chat,msg.message_id,'Отправь промокод одним сообщением.',[[{text:'Отмена',callback_data:'home'}]]);}
+      if(d==='support_history') {
+        const u=await userByTg(tgId);
+        if(!u)return edit(customer,chat,msg.message_id,'Сначала зарегистрируйся в Veygram.',[[{text:'Меню',callback_data:'home'}]]);
+        const r=await pool.query('SELECT id,status,subject FROM support_tickets WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 10',[String(u.id)]);
+        const rows=r.rows.map(x=>[{text:'#'+x.id+' · '+x.status+' · '+String(x.subject||'').slice(0,25),callback_data:'myticket:'+x.id}]);
+        rows.push([{text:'Новое обращение',callback_data:'support'}],[{text:'Меню',callback_data:'home'}]);
+        return edit(customer,chat,msg.message_id,r.rowCount?'📨 <b>Мои обращения</b>':'Обращений пока нет.',rows);
+      }
+      if(d.startsWith('myticket:')) {
+        const u=await userByTg(tgId);if(!u)return;
+        const id=Number(d.slice(9));
+        const t=await pool.query('SELECT id,status,subject FROM support_tickets WHERE id=$1 AND user_id=$2',[id,String(u.id)]);
+        if(!t.rowCount)return edit(customer,chat,msg.message_id,'Обращение не найдено.');
+        const h=await pool.query('SELECT sender_type,message_type,text FROM support_messages WHERE ticket_id=$1 ORDER BY id DESC LIMIT 10',[id]);
+        const lines=h.rows.reverse().map(x=>x.sender_type+': '+(x.text||'['+x.message_type+']'));
+        const rows=[[{text:'Продолжить обращение',callback_data:'support'}],[{text:'К обращениям',callback_data:'support_history'}],[{text:'Меню',callback_data:'home'}]];
+        return edit(customer,chat,msg.message_id,'<b>Обращение #'+id+'</b>\nСтатус: '+t.rows[0].status+'\n\n'+esc(lines.join('\n')),rows);
+      }
       if(d==='support'){customerStates.set(tgId,{type:'support'});return edit(customer,chat,msg.message_id,'Напиши сообщение в поддержку. Можно приложить фото, видео или документ.',[[{text:'Отмена',callback_data:'home'}]]);}
       return;
     }
@@ -229,6 +247,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
     }
     if(state?.type==='support'||(!m.text&&(m.photo||m.video||m.document||m.voice||m.audio||m.animation||m.video_note))){
       const u=await requireUser();if(!u)return;
+      const rate=await pool.query("INSERT INTO bot_support_rate_limits(telegram_id,last_message_at,message_count) VALUES($1,NOW(),1) ON CONFLICT(telegram_id) DO UPDATE SET message_count=CASE WHEN bot_support_rate_limits.last_message_at<NOW()-INTERVAL '1 minute' THEN 1 ELSE bot_support_rate_limits.message_count+1 END,last_message_at=NOW() RETURNING message_count",[tgId]);
+      if(Number(rate.rows[0].message_count)>8)return send(customer,chat,'Слишком много сообщений. Подожди минуту и попробуй снова.');
       const ticket=await createSupport(u.id,text,m);
       if(adminToken&&adminId){
         await send(admin,adminId,'💬 <b>Новое сообщение в поддержке #'+ticket+'</b>\nПользователь: <code>'+esc(u.id)+'</code>\n'+esc(text||'[вложение]'),[[{text:'Открыть обращение',callback_data:'ticket:'+ticket}]]).catch(()=>{});
