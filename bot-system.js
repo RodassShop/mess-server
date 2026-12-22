@@ -385,9 +385,26 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       }
       if(d==='promos') {
         adminStates.set(String(chat),{type:'promo'});
-        const r=await pool.query('SELECT code,active,activation_count,max_activations FROM promo_codes ORDER BY id DESC LIMIT 20');
-        const t=r.rows.map(x=>`${x.active?'🟢':'⚪'} ${x.code} · ${x.activation_count}/${x.max_activations??'∞'}`).join('\n');
-        return edit(admin,chat,msg.message_id,`🎟 <b>Промокоды</b>\n${esc(t||'Промокодов нет.')}\n\nСоздать: <code>КОД | количество активаций</code>\nНаграды настраиваются отдельно в БД на этом этапе.`,[[{text:'Меню',callback_data:'home'}]]);
+        const r=await pool.query('SELECT code,active,activation_count,max_activations,expires_at FROM promo_codes ORDER BY id DESC LIMIT 20');
+        const t=r.rows.map(x=>(x.active?'🟢':'⚪')+' '+x.code+' · '+x.activation_count+'/'+(x.max_activations??'∞')).join('\n');
+        return edit(admin,chat,msg.message_id,'🎟 <b>Промокоды</b>\n'+esc(t||'Промокодов нет.')+'\n\nСоздать: <code>КОД | лимит | срок_дней | JSON наград</code>',[[{text:'Активации',callback_data:'claims'}],[{text:'Меню',callback_data:'home'}]]);
+      }
+      if(d==='claims') {
+        const r=await pool.query("SELECT pr.id,pr.user_id,pr.status,pc.code FROM promo_redemptions pr JOIN promo_codes pc ON pc.id=pr.promo_id ORDER BY pr.id DESC LIMIT 20");
+        const rows=r.rows.map(x=>[{text:'#'+x.id+' · '+x.code+' · '+x.user_id+' · '+x.status,callback_data:'claim:'+x.id}]);
+        rows.push([{text:'Промокоды',callback_data:'promos'}]);
+        return edit(admin,chat,msg.message_id,r.rowCount?'🎟 <b>Активации промокодов</b>':'Активаций пока нет.',rows);
+      }
+      if(d.startsWith('claim:')) {
+        const r=await pool.query("SELECT pr.*,pc.code,pc.rewards FROM promo_redemptions pr JOIN promo_codes pc ON pc.id=pr.promo_id WHERE pr.id=$1",[Number(d.slice(6))]);
+        if(!r.rowCount)return edit(admin,chat,msg.message_id,'Активация не найдена.');
+        const x=r.rows[0];
+        return edit(admin,chat,msg.message_id,'<b>Активация #'+x.id+'</b>\nКод: '+esc(x.code)+'\nПользователь: <code>'+esc(x.user_id)+'</code>\nСтатус: '+esc(x.status)+'\nНаграды: <code>'+esc(JSON.stringify(x.rewards))+'</code>\n\nПроверь и выдай награду вручную, если она предусмотрена.',[[{text:'Одобрить',callback_data:'claimok:'+x.id}],[{text:'Отклонить',callback_data:'claimno:'+x.id}],[{text:'Назад',callback_data:'claims'}]]);
+      }
+      if(d.startsWith('claimok:')||d.startsWith('claimno:')) {
+        const id=Number(d.split(':')[1]),status=d.startsWith('claimok:')?'approved':'rejected';
+        const r=await pool.query('UPDATE promo_redemptions SET status=$1 WHERE id=$2 AND status=$3 RETURNING id',[status,id,'pending']);
+        return edit(admin,chat,msg.message_id,r.rowCount?'Активация '+id+': '+status+'. Не забудь выдать награду вручную.':'Активация уже обработана.',[[{text:'Активации',callback_data:'claims'}]]);
       }
       if(d==='users') { adminStates.set(String(chat),{type:'usersearch'}); return edit(admin,chat,msg.message_id,'Отправь Veygram ID пользователя. Для ручной выдачи это внутренний ID аккаунта.',[[{text:'Меню',callback_data:'home'}]]); }
       if(d.startsWith('issueuser:')) {
@@ -453,10 +470,16 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, tgApi='htt
       adminStates.delete(String(chat)); return send(admin,chat,'Товар сохранён в каталоге.');
     }
     if(st?.type==='promo') {
-      const p=text.split('|').map(x=>x.trim()), code=(p[0]||'').toUpperCase(), max=p[1]?Number(p[1]):null;
-      if(!/^[A-Z0-9_-]{3,40}$/.test(code)|| (max!==null&&(!Number.isSafeInteger(max)||max<1))) return send(admin,chat,'Формат: КОД | лимит (лимит можно не указывать).');
-      await pool.query(`INSERT INTO promo_codes(code,rewards,max_activations,active) VALUES($1,'[]',$2,TRUE) ON CONFLICT(code) DO UPDATE SET active=TRUE,max_activations=EXCLUDED.max_activations`,[code,max]);
-      adminStates.delete(String(chat)); return send(admin,chat,'Промокод создан. Для назначения награды требуется настроить rewards JSON.');
+      const p=text.split('|').map(x=>x.trim()),code=(p[0]||'').toUpperCase();
+      const max=p[1]?Number(p[1]):null,days=p[2]?Number(p[2]):null;
+      let rewards=[];
+      try { rewards=p[3]?JSON.parse(p.slice(3).join('|')):[]; } catch { return send(admin,chat,'JSON наград содержит ошибку.'); }
+      if(!/^[A-Z0-9_-]{3,40}$/.test(code)||(max!==null&&(!Number.isSafeInteger(max)||max<1))||
+        (days!==null&&(!Number.isSafeInteger(days)||days<1))||!Array.isArray(rewards))
+        return send(admin,chat,'Формат: КОД | лимит | срок_дней | JSON-массив наград.');
+      await pool.query("INSERT INTO promo_codes(code,rewards,max_activations,expires_at,active) VALUES($1,$2::jsonb,$3,CASE WHEN $4::int IS NULL THEN NULL ELSE NOW()+($4::text||' days')::interval END,TRUE) ON CONFLICT(code) DO UPDATE SET rewards=EXCLUDED.rewards,max_activations=EXCLUDED.max_activations,expires_at=EXCLUDED.expires_at,active=TRUE",
+        [code,JSON.stringify(rewards),max,days]);
+      adminStates.delete(String(chat));return send(admin,chat,'Промокод создан. Активации будут доступны в разделе «Активации» для проверки и ручной выдачи награды.');
     }
     if(st?.type==='usersearch') {
       const r=await pool.query('SELECT id,name,username FROM users WHERE id=$1 OR username ILIKE $2 OR name ILIKE $2 LIMIT 10',[text,'%'+text.replace(/[%_]/g,'')+'%']);
