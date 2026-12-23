@@ -479,11 +479,36 @@ async function confirmPayment(pool, data) {
 
 // Выдача оплаченного заказа. Вызывается только доверенным обработчиком.
 async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
+  return inTransaction(pool, onStarsCredit, (client, credit) =>
+    fulfillWithClient(client, orderId, credit));
+}
+
+// Одна транзакция; при откате начисления в памяти тоже отменяются.
+async function inTransaction(pool, onStarsCredit, work) {
   const client = await pool.connect();
   const appliedCredits = [];
+  const credit = (userId, amount) => {
+    onStarsCredit(userId, amount);
+    appliedCredits.push([userId, amount]);
+  };
 
   try {
     await client.query('BEGIN');
+    const result = await work(client, credit);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    for (const [userId, amount] of appliedCredits) {
+      try { onStarsCredit(userId, -amount); } catch {}
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function fulfillWithClient(client, orderId, onStarsCredit) {
     await client.query(
       "SELECT pg_advisory_xact_lock(hashtext('veygram_state_sync'))"
     );
@@ -498,7 +523,6 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
     const order = found.rows[0];
     if (!order) throw new Error('Заказ не найден.');
     if (order.status === 'completed') {
-      await client.query('COMMIT');
       return { completed: true, duplicate: true };
     }
     if (order.status !== 'paid') {
@@ -516,7 +540,6 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
       throw new Error('Задание выдачи не найдено.');
     }
     if (fulfillment.rows[0].status === 'completed') {
-      await client.query('COMMIT');
       return { completed: true, duplicate: true };
     }
 
@@ -576,7 +599,6 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
           await client.query('UPDATE users SET stars=stars+$2, updated_at=NOW() WHERE id=$1',
             [String(order.user_id), amount * quantity]);
           onStarsCredit(String(order.user_id), amount * quantity);
-          appliedCredits.push([String(order.user_id), amount * quantity]);
         }
 
         results.push({ type, amount: amount * quantity });
@@ -600,6 +622,23 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
 
       if (!assetCode || assetCode.length > 255) {
         throw new Error('Некорректный код купленного актива.');
+      }
+
+      // Номер и имя нельзя выдать, если они чужие или в чужой открытой заявке
+      if (type === 'phone_number' || type === 'veygram_username') {
+        const reserved = await client.query(
+          `SELECT 1 FROM bot_purchase_requests WHERE user_id<>$1 AND status IN ('contact_pending','processing')
+             AND lower(ltrim(product_title,'@'))=lower(ltrim($2,'@'))`,
+          [String(order.user_id), assetCode]);
+        if (reserved.rowCount) throw new Error('Товар зарезервирован заявкой другого пользователя.');
+      }
+      if (type === 'phone_number') {
+        const owner = await client.query('SELECT user_id FROM user_phones WHERE phone=$1 FOR UPDATE', [assetCode]);
+        if (owner.rowCount && String(owner.rows[0].user_id) !== String(order.user_id))
+          throw new Error('Номер уже принадлежит другому аккаунту Veygram.');
+        await client.query(
+          "UPDATE bot_products SET quantity_available=0,updated_at=NOW() WHERE product_type='anonymous_number' AND title=$1",
+          [assetCode]);
       }
 
       await client.query(`
@@ -631,6 +670,9 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
           "INSERT INTO usernames(username,normalized_username,user_id,language,source,status,purchased_at) VALUES($1,$2,$3,$4,'veygram_marketplace','owned',NOW()) ON CONFLICT(normalized_username) DO UPDATE SET user_id=EXCLUDED.user_id,language=EXCLUDED.language,source=EXCLUDED.source,status='owned',purchased_at=NOW()",
           [assetCode.replace(/^@/, ''), normalized, String(order.user_id), language]
         );
+        await client.query(
+          'UPDATE bot_usernames SET owner_user_id=$1,active=FALSE,purchased_at=NOW(),reserved_request_id=NULL WHERE normalized_username=$2',
+          [String(order.user_id), normalized]);
       }
       results.push({ type, code: assetCode });
     }
@@ -654,17 +696,7 @@ async function fulfillOrder(pool, orderId, onStarsCredit = () => {}) {
       WHERE id = $1 AND status = 'paid'
     `, [order.id]);
 
-    await client.query('COMMIT');
     return { completed: true, duplicate: false, items: results };
-  } catch (error) {
-    await client.query('ROLLBACK');
-    for (const [userId, amount] of appliedCredits) {
-      try { onStarsCredit(userId, -amount); } catch {}
-    }
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 module.exports = {
@@ -674,5 +706,7 @@ module.exports = {
   createPayment,
   attachProviderPaymentId,
   confirmPayment,
-  fulfillOrder
+  fulfillOrder,
+  inTransaction,
+  fulfillWithClient
 };
