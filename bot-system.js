@@ -151,7 +151,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const products=async(type,page=0)=>{
  const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8]);
  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
- if(!r.rows.length) return edit(customer,chat,msg.message_id,type==='profile_decoration'?'Пока нет доступных меток. Они появятся в магазине позже.':'Пока нет доступных товаров в этой категории.',[[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
+ if(!r.rows.length && type==='profile_decoration'){
+ const note='Здравствуйте! Хочу заказать метку верификации Veygram.\\nVeygram ID: '+(linked?.id||'укажу вручную')+'\\nVeygram username: '+(linked?.username?'@'+linked.username:'не указан')+'\\nTelegram: '+(from.username?'@'+from.username:'не указан')+'\\nЖелаемая метка: [указать]\\nСпособ оплаты: [указать способ оплаты]';
+ return edit(customer,chat,msg.message_id,'<b>Верификация Veygram</b>\\nМетки приобретаются через продавца. Напиши, какая метка тебе нужна, и уточни доступность.',
+ [[{text:'Запросить метку',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
+ }
+ if(!r.rows.length) return edit(customer,chat,msg.message_id,'Пока нет доступных товаров в этой категории.',[[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  const rows=[];
  if(type==='anonymous_number'){
  for(let i=0;i<r.rows.length;i+=2) rows.push(r.rows.slice(i,i+2).map(x=>({text:x.title,callback_data:'bproduct:'+x.code})));
