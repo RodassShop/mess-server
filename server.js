@@ -623,10 +623,22 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && url === '/api/me') {
+      // Merge identities issued by the Android marketplace and the Telegram commerce bot.
       const names = await pool.query(
-        "SELECT username FROM usernames WHERE user_id=$1 AND source='veygram_marketplace' ORDER BY id", [String(me.id)]);
+        `SELECT username FROM usernames
+           WHERE user_id=$1 AND source='veygram_marketplace'
+         UNION
+         SELECT username FROM bot_usernames WHERE owner_user_id=$1
+         ORDER BY username`, [String(me.id)]);
+      // Bot-issued +888 numbers are represented by completed purchase requests;
+      // legacy shop numbers remain in shop_user_assets.
       const numbers = await pool.query(
-        "SELECT asset_code FROM shop_user_assets WHERE user_id=$1 AND asset_type='phone_number' ORDER BY id", [String(me.id)]);
+        `SELECT asset_code FROM shop_user_assets
+           WHERE user_id=$1 AND asset_type='phone_number'
+         UNION
+         SELECT product_title AS asset_code FROM bot_purchase_requests
+           WHERE user_id=$1 AND product_type='anonymous_number' AND status='completed'
+         ORDER BY asset_code DESC`, [String(me.id)]);
       return json(res, 200, { ...pub(me),
         usernames: names.rows.map(r => r.username), numbers: numbers.rows.map(r => r.asset_code) });
     }
