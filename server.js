@@ -251,7 +251,8 @@ async function importLegacyUsernames() {
         if (owner.rowCount &&
             String(owner.rows[0].user_id) !== String(u.id)) {
           conflicts++;
-          throw new Error('Username ownership conflict: ' + normalized);
+          // Не роняем сервер: владельцем остаётся тот, кто записан в таблице.
+          console.error('Username ownership conflict: ' + normalized);
         }
       }
     }
@@ -339,7 +340,7 @@ async function initDb() {
   console.log('Database initialization complete');
 }
 
-const codes = new Map(), hits = new Map();
+const codes = new Map(), hits = new Map(), codeRequests = new Map();
 // Каталог: id|эмодзи|название|цена в звёздах|тираж (пусто = без лимита). Цены можно менять здесь.
 const GIFTS = `heart|💝|Сердце|10|
 bear|🧸|Мишка|20|
@@ -381,7 +382,7 @@ slice|🍰|Торт-кусочек|220|20000`.split('\n').map(l => { const [id, 
 const GIFT = Object.fromEntries(GIFTS.map(g => [g.id, g]));
 GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] = g.total; });
 const BONUS = 2000, BONUS_TON = 15, PREMIUM_DAYS = 365; // при первом входе (виртуальные, только внутри приложения)
-const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); if (db.msgs.length > 3000) db.msgs.splice(0, 500); };
+const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); };
 const pub = u => ({ phone: u.phone, name: u.name, username: u.username || '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
 const digits = s => String(s || '').replace(/\D/g, '');
 const fmt = p => p.length === 11 ? `+${p[0]} ${p.slice(1, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : '+' + p;
@@ -737,6 +738,10 @@ const server = http.createServer(async (req, res) => {
       if (!tgId) return json(res, 404, { error: 'Номер не найден. Получите его у бота командой /start.' });
       const old = codes.get(p);
       if (old && Date.now() - old.sent < 60000) return json(res, 429, { error: 'Код уже отправлен. Подождите минуту.' });
+      // Не больше 10 кодов на номер за сутки (защита от подбора)
+      const recent = (codeRequests.get(p) || []).filter(t => Date.now() - t < 864e5);
+      if (recent.length >= 10) return json(res, 429, { error: 'Слишком много кодов за сутки. Попробуйте позже.' });
+      codeRequests.set(p, [...recent, Date.now()]);
       const code = String(crypto.randomInt(0, 100000)).padStart(5, '0');
       const r = await tg('sendMessage', { chat_id: tgId, text: `Код входа: ${code}\nНикому его не сообщайте.` });
       if (!r.ok) return json(res, 502, { error: 'Не удалось отправить код в бота. Напишите боту /start.' });
@@ -840,7 +845,14 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (req.method === 'GET' && url === '/api/me') return json(res, 200, pub(me));
+    if (req.method === 'GET' && url === '/api/me') {
+      const names = await pool.query(
+        "SELECT username FROM usernames WHERE user_id=$1 AND source='veygram_marketplace' ORDER BY id", [String(me.id)]);
+      const numbers = await pool.query(
+        "SELECT asset_code FROM shop_user_assets WHERE user_id=$1 AND asset_type='phone_number' ORDER BY id", [String(me.id)]);
+      return json(res, 200, { ...pub(me),
+        usernames: names.rows.map(r => r.username), numbers: numbers.rows.map(r => r.asset_code) });
+    }
     if (req.method === 'POST' && url === '/api/profile') {
       const b = await readBody(req);
       const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -850,6 +862,18 @@ const server = http.createServer(async (req, res) => {
       if (username && !/^[a-z0-9_]{5,32}$/.test(username)) return json(res, 400, { error: 'Никнейм: 5–32 символа, латиница, цифры и _.' });
       if (username && Object.values(db.users).some(u => String(u.id) !== String(me.id) && (u.username || '').toLowerCase() === username))
         return json(res, 409, { error: 'Этот никнейм уже занят.' });
+      if (username) {
+        const taken = await pool.query(
+          `SELECT 1 FROM usernames WHERE normalized_username=$1 AND source<>'free' AND user_id IS DISTINCT FROM $2
+           UNION ALL
+           SELECT 1 FROM bot_usernames WHERE normalized_username=$1 AND owner_user_id IS DISTINCT FROM $2
+             AND (active OR owner_user_id IS NOT NULL OR reserved_request_id IS NOT NULL)`,
+          [username, String(me.id)]);
+        if (taken.rowCount) return json(res, 409, { error: 'Этот никнейм уже занят.' });
+      }
+      // Прежний бесплатный ник освобождаем и в таблице
+      await pool.query("DELETE FROM usernames WHERE user_id=$1 AND source='free' AND normalized_username<>$2",
+        [String(me.id), username]);
       me.name = name; me.username = username; me.bio = bio; await save();
       return json(res, 200, pub(me));
     }
