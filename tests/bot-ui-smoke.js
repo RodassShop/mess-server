@@ -31,7 +31,7 @@ assert.match(bot, /stars_order:50000/);
 assert.match(bot, /stars_custom/);
 assert.match(bot, /Связаться с продавцом/);
 assert.match(bot, /Запросить метку/);
-assert.match(bot, /бесплатно выбери номер \\+7, \\+1 или \\+380/);
+assert.ok(bot.includes('бесплатно выбери номер +7, +1 или +380'), 'shop welcome must mention all free prefixes');
 assert.match(bot, /Назад в магазин/);
 assert.doesNotMatch(bot, /callback_data:'profile'|callback_data:'shop_names'/);
 
