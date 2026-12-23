@@ -2,6 +2,7 @@
 const http = require('http'), crypto = require('crypto'), fs = require('fs');
 const { Pool } = require('pg');
 const shop = require('./shop');
+const settings = require('./settings');
 
 const { BOT_TOKEN, TG_API = 'https://api.telegram.org', PORT = 8080,
   DATA_FILE = './data.json', WEBHOOK_SECRET = crypto.randomBytes(12).toString('hex') } = process.env;
@@ -25,7 +26,13 @@ const veygramBots = createBotHandlers(pool, {
   adminId: process.env.ADMIN_ID,
   adminPhone: String(process.env.ADMIN_PHONE || '').replace(/\D/g, ''),
   tgApi: TG_API,
-  seller: process.env.VEYGRAM_SELLER_USERNAME || 'rodass9',
+  grantPremium: async (userId, days) => {
+    const user = db.users[String(userId)];
+    if (!user) return false;
+    user.premiumUntil = days ? Math.max(Number(user.premiumUntil) || 0, Date.now()) + days * 864e5 : 0;
+    await pool.query('UPDATE users SET premium_until=$2,updated_at=NOW() WHERE id=$1', [String(userId), user.premiumUntil]);
+    return true;
+  },
   onStarsCredit: (userId, amount) => {
     const user = db.users[String(userId)];
     if (user) user.stars = (Number(user.stars) || 0) + Number(amount);
@@ -336,6 +343,7 @@ async function initDb() {
 
   await importLegacyUsers();
   await importLegacyUsernames();
+  await settings.init(pool);
   dbReady = true;
   console.log('Database initialization complete');
 }
@@ -381,7 +389,6 @@ medal|🏅|Медаль|220|20000
 slice|🍰|Торт-кусочек|220|20000`.split('\n').map(l => { const [id, emoji, name, price, total] = l.split('|'); return { id, emoji, name, price: +price, total: +total || 0 }; });
 const GIFT = Object.fromEntries(GIFTS.map(g => [g.id, g]));
 GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] = g.total; });
-const BONUS = 2000, BONUS_TON = 15, PREMIUM_DAYS = 365; // при первом входе (виртуальные, только внутри приложения)
 const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); };
 const pub = u => ({ phone: u.phone, name: u.name, username: u.username || '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
 const digits = s => String(s || '').replace(/\D/g, '');
@@ -397,240 +404,6 @@ const adminTg = (method, body) => fetch(TG_API + '/bot' + ADMIN_BOT_TOKEN + '/' 
 }).then(r => r.json());
 
 
-const adminStates = new Map();
-
-async function onAdminUpdate(up) {
-  const cq = up.callback_query;
-  const m = up.message || cq?.message;
-  const from = up.message?.from || cq?.from;
-  if (!m || !from) return;
-
-  const chat = m.chat.id;
-  const send = (text, keyboard) => adminTg('sendMessage', {
-    chat_id: chat,
-    text,
-    ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {})
-  });
-  const edit = (text, keyboard) => adminTg('editMessageText', {
-    chat_id: chat,
-    message_id: m.message_id,
-    text,
-    reply_markup: { inline_keyboard: keyboard }
-  });
-
-  if (!ADMIN_ID || String(from.id) !== String(ADMIN_ID))
-    return send('⛔ Доступ запрещён.');
-
-  const mainKeyboard = [
-    [{ text: '📊 Статистика', callback_data: 'menu:stats' }],
-    [{ text: '👥 Пользователи', callback_data: 'menu:users' },
-     { text: '🔎 Поиск', callback_data: 'menu:search' }],
-    [{ text: '🎁 Подарки', callback_data: 'menu:gifts' }],
-    [{ text: '⭐ Premium', callback_data: 'menu:premium' },
-     { text: '📱 Номера', callback_data: 'menu:numbers' }],
-    [{ text: '🛍 Магазин', callback_data: 'menu:shop' },
-     { text: '💳 Платежи', callback_data: 'menu:payments' }],
-    [{ text: '⚙️ Настройки', callback_data: 'menu:settings' },
-     { text: '🛡 Администраторы', callback_data: 'menu:admins' }]
-  ];
-
-  const back = [[{ text: '⬅️ Главное меню', callback_data: 'menu:home' }]];
-
-  const statsText = () => {
-    const users = Object.values(db.users);
-    return '📊 СТАТИСТИКА VEYGRAM\n\n' +
-      '👥 Пользователи: ' + users.length +
-      '\n⭐ Premium: ' + users.filter(x => Number(x.premiumUntil) > Date.now()).length +
-      '\n🌟 Stars: ' + users.reduce((n,x) => n + (Number(x.stars)||0), 0) +
-      '\n💎 TON: ' + users.reduce((n,x) => n + (Number(x.ton)||0), 0) +
-      '\n🎁 Подарков в каталоге: ' + Object.keys(GIFT).length +
-      '\n💬 Сообщений: ' + db.msgs.length;
-  };
-
-  const userKeyboard = list => {
-    const rows = list.map(u => [{
-      text: (u.name || 'Пользователь').slice(0, 30) + ' · ' + u.id,
-      callback_data: 'user:' + u.id
-    }]);
-    rows.push([{ text: '🔎 Найти пользователя', callback_data: 'menu:search' }]);
-    rows.push(...back);
-    return rows;
-  };
-
-  const userList = term => {
-    term = String(term || '').replace(/^@/, '').toLowerCase();
-    return Object.values(db.users).filter(u =>
-      !term ||
-      String(u.id).includes(term) ||
-      String(u.name || '').toLowerCase().includes(term) ||
-      String(u.username || '').toLowerCase().includes(term) ||
-      digits(term).length > 0 && digits(u.phone).includes(digits(term))
-    ).slice(-20).reverse();
-  };
-
-  const userText = u =>
-    '👤 ПОЛЬЗОВАТЕЛЬ\n\n' +
-    'Имя: ' + (u.name || '—') +
-    '\nID: ' + u.id +
-    '\nТелефон: ' + (u.phone || '—') +
-    '\nUsername: ' + (u.username ? '@' + u.username : '—') +
-    '\nStars: ' + (Number(u.stars)||0) +
-    '\nTON: ' + (Number(u.ton)||0) +
-    '\nПодарков: ' + (u.gifts || []).length +
-    '\nPremium: ' + (Number(u.premiumUntil) > Date.now()
-      ? new Date(u.premiumUntil).toLocaleDateString('ru-RU') : 'Нет');
-
-  const userDetailKeyboard = id => [
-    [{ text: '💰 Изменить баланс', callback_data: 'balance:' + id }],
-    [{ text: '⬅️ К пользователям', callback_data: 'menu:users' }],
-    ...back
-  ];
-
-  if (cq) {
-    await adminTg('answerCallbackQuery', { callback_query_id: cq.id }).catch(() => {});
-    const data = String(cq.data || '');
-
-    if (data === 'menu:home')
-      return edit('🛠 VEYGRAM ADMIN\n\nВыбери нужный раздел:', mainKeyboard);
-
-    if (data === 'menu:stats')
-      return edit(statsText(), back);
-
-    if (data === 'menu:users') {
-      const list = userList('');
-      if (!list.length) return edit('Пользователей пока нет.', back);
-      return edit('👥 ПОЛЬЗОВАТЕЛИ\n\nВыбери пользователя:', userKeyboard(list));
-    }
-
-    if (data === 'menu:search') {
-      adminStates.set(String(chat), { type: 'search' });
-      return edit('🔎 Поиск пользователя\n\nОтправь ID, имя, username или номер телефона.', back);
-    }
-
-    if (data.startsWith('user:')) {
-      const u = db.users[data.slice(5)];
-      if (!u) return edit('Пользователь не найден.', back);
-      return edit(userText(u), userDetailKeyboard(u.id));
-    }
-
-    if (data.startsWith('balance:')) {
-      const id = data.slice(8);
-      if (!db.users[id]) return edit('Пользователь не найден.', back);
-      adminStates.set(String(chat), { type: 'balance', id });
-      return edit(
-        '💰 ИЗМЕНЕНИЕ БАЛАНСА\n\nПользователь ID: ' + id +
-        '\nОтправь две величины через пробел: STARS TON\n\n' +
-        'Например: 100 2.5\nДля уменьшения используй минус.',
-        [[{ text: '⬅️ Назад к пользователю', callback_data: 'user:' + id }],
-         ...back]
-      );
-    }
-
-    if (data === 'menu:gifts') {
-      const list = GIFTS.slice(0, 15).map(g =>
-        g.emoji + ' ' + g.name + ' — ' + g.price + ' Stars' +
-        (g.total ? ' · остаток ' + (db.left[g.id] || 0) : ' · без лимита')
-      ).join('\n');
-      return edit(
-        '🎁 ПОДАРКИ\n\nСейчас в сервере находится временный каталог эмодзи. Он не является финальным каталогом Veygram.\n\n' +
-        list + '\n\nПолноценное управление подарками, изображениями, ценами и тиражами предстоит добавить.',
-        back
-      );
-    }
-
-    const sections = {
-      'menu:premium': '⭐ PREMIUM\n\nУправление подписками Premium ещё предстоит подключить.',
-      'menu:numbers': '📱 НОМЕРА\n\nУправление номерами и их продажей ещё предстоит подключить.',
-      'menu:shop': '🛍 МАГАЗИН\n\nУправление товарами и ценами ещё предстоит подключить.',
-      'menu:payments': '💳 ПЛАТЕЖИ\n\nИстория платежей и управление оплатами ещё предстоит подключить.',
-      'menu:settings': '⚙️ НАСТРОЙКИ\n\nУправление настройками Veygram ещё предстоит подключить.',
-      'menu:admins': '🛡 АДМИНИСТРАТОРЫ\n\nУправление ролями и правами других администраторов ещё предстоит подключить.'
-    };
-
-    if (sections[data]) return edit(sections[data], back);
-    return edit('Неизвестный раздел.', back);
-  }
-
-  const text = String(m.text || '').trim();
-  if (!text) return;
-
-  if (text === '/start' || text === '/help') {
-    adminStates.delete(String(chat));
-    return send('🛠 VEYGRAM ADMIN\n\nВыбери нужный раздел:', mainKeyboard);
-  }
-
-  const state = adminStates.get(String(chat));
-  if (state && !text.startsWith('/')) {
-    if (state.type === 'search') {
-      adminStates.delete(String(chat));
-      const list = userList(text);
-      if (!list.length) return send('Пользователи не найдены.', back);
-      return send('🔎 РЕЗУЛЬТАТЫ ПОИСКА:', userKeyboard(list));
-    }
-
-    if (state.type === 'balance') {
-      const p = text.split(/\s+/);
-      const ds = Number(p[0]), dt = Number(p[1]);
-      const u = db.users[state.id];
-
-      if (!u) {
-        adminStates.delete(String(chat));
-        return send('Пользователь не найден.', back);
-      }
-      if (p.length !== 2 || !Number.isSafeInteger(ds) ||
-          !Number.isFinite(dt) || Math.abs(ds) > 1e9 || Math.abs(dt) > 1e9)
-        return send('Неверный формат. Отправь две величины: STARS TON\nНапример: 100 2.5');
-
-      const stars = (Number(u.stars)||0) + ds;
-      const ton = Math.round(((Number(u.ton)||0) + dt) * 1e6) / 1e6;
-      if (stars < 0 || ton < 0)
-        return send('Баланс не может быть отрицательным. Попробуй ещё раз.');
-
-      u.stars = stars;
-      u.ton = ton;
-      await save();
-      adminStates.delete(String(chat));
-      return send('✅ Баланс обновлён\n\nStars: ' + stars + '\nTON: ' + ton,
-        [[{ text: '👤 Карточка пользователя', callback_data: 'user:' + u.id }],
-         ...back]);
-    }
-  }
-
-  const p = text.split(/\s+/);
-  const cmd = (p[0] || '').split('@')[0].toLowerCase();
-
-  if (cmd === '/stats') return send(statsText(), back);
-
-  if (cmd === '/users') {
-    const list = userList(p.slice(1).join(' '));
-    if (!list.length) return send('Пользователи не найдены.', back);
-    return send('👥 ПОЛЬЗОВАТЕЛИ:', userKeyboard(list));
-  }
-
-  if (cmd === '/user') {
-    const u = db.users[String(p[1] || '')];
-    if (!u) return send('Пользователь не найден.', back);
-    return send(userText(u), userDetailKeyboard(u.id));
-  }
-
-  if (cmd === '/balance') {
-    const u = db.users[String(p[1] || '')];
-    const ds = Number(p[2]), dt = Number(p[3]);
-    if (!u || p.length !== 4 || !Number.isSafeInteger(ds) ||
-        !Number.isFinite(dt) || Math.abs(ds) > 1e9 || Math.abs(dt) > 1e9)
-      return send('Формат: /balance ID STARS TON');
-    const stars = (Number(u.stars)||0) + ds;
-    const ton = Math.round(((Number(u.ton)||0) + dt) * 1e6) / 1e6;
-    if (stars < 0 || ton < 0)
-      return send('Баланс не может быть отрицательным.');
-    u.stars = stars;
-    u.ton = ton;
-    await save();
-    return send('✅ Баланс обновлён\nStars: ' + stars + '\nTON: ' + ton, back);
-  }
-
-  return send('Используй кнопки меню или команду /start.');
-}
 const tg = (method, body) => fetch(`${TG_API}/bot${BOT_TOKEN}/${method}`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
@@ -667,7 +440,13 @@ async function ensureUser(from) {
   );
   return u;
 }
-const shown = u => `Ваш номер: ${fmt(u.phone)}\n\nВведите его в приложении. Код входа придёт сюда, в этот чат.`;
+// Бот выдачи номера и кодов входа
+const loginKeyboard = { keyboard: [[{ text: 'Мой номер' }, { text: 'Как войти' }]], resize_keyboard: true };
+const shown = u => `Ваш номер Veygram:\n${fmt(u.phone)}\n\nЧто делать дальше:\n1. Откройте приложение Veygram.\n2. Введите этот номер.\n3. Нажмите «Получить код».\n4. Код придёт сюда, в этот чат.\n\nЭто номер для входа в Veygram, не SIM-карта. Код никому не сообщайте.`;
+const askCountry = chat => tg('sendMessage', { chat_id: chat,
+  text: 'Добро пожаловать в Veygram.\n\nЗдесь вы получаете бесплатный номер для входа в приложение.\nНажмите, с какого кода он должен начинаться:',
+  reply_markup: { inline_keyboard: [[{ text: 'Номер на +7', callback_data: 'p:7' }, { text: 'Номер на +1', callback_data: 'p:1' }]] } });
+const showNumber = (chat, u) => tg('sendMessage', { chat_id: chat, text: shown(u), reply_markup: loginKeyboard });
 async function onUpdate(up) {
   const cq = up.callback_query;
   if (cq && cq.from && /^p:[17]$/.test(cq.data || '')) {
@@ -678,14 +457,12 @@ async function onUpdate(up) {
       await pool.query('INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',[String(u.id),u.phone]);
     }
     await tg('answerCallbackQuery', { callback_query_id: cq.id });
-    return tg('sendMessage', { chat_id: cq.from.id, text: shown(u) });
+    return showNumber(cq.from.id, u);
   }
   const m = up.message; if (!m || !m.from || !m.text) return;
   const u = await ensureUser(m.from);
-  if (!/^\/(start|number)/.test(m.text)) return tg('sendMessage', { chat_id: m.chat.id, text: 'Нажмите /start, чтобы получить номер.' });
-  if (u.phone) return tg('sendMessage', { chat_id: m.chat.id, text: shown(u) });
-  return tg('sendMessage', { chat_id: m.chat.id, text: 'Выберите код страны для вашего номера:',
-    reply_markup: { inline_keyboard: [[{ text: '+1', callback_data: 'p:1' }, { text: '+7', callback_data: 'p:7' }]] } });
+  if (!u.phone) return askCountry(m.chat.id);
+  return showNumber(m.chat.id, u);
 }
 
 // ---- HTTP
@@ -740,7 +517,7 @@ const server = http.createServer(async (req, res) => {
       if (old && Date.now() - old.sent < 60000) return json(res, 429, { error: 'Код уже отправлен. Подождите минуту.' });
       // Не больше 10 кодов на номер за сутки (защита от подбора)
       const recent = (codeRequests.get(p) || []).filter(t => Date.now() - t < 864e5);
-      if (recent.length >= 10) return json(res, 429, { error: 'Слишком много кодов за сутки. Попробуйте позже.' });
+      if (recent.length >= settings.get('codes_per_day')) return json(res, 429, { error: 'Слишком много кодов за сутки. Попробуйте позже.' });
       codeRequests.set(p, [...recent, Date.now()]);
       const code = String(crypto.randomInt(0, 100000)).padStart(5, '0');
       const r = await tg('sendMessage', { chat_id: tgId, text: `Код входа: ${code}\nНикому его не сообщайте.` });
@@ -757,7 +534,7 @@ const server = http.createServer(async (req, res) => {
       codes.delete(p);
       const token = crypto.randomBytes(24).toString('hex'); db.sessions[token] = db.phones[p]; await save();
       const u = db.users[db.phones[p]];
-      if (u.bonus !== 2) { u.stars = (u.stars || 0) + BONUS - (u.bonus === 1 ? 100 : 0); u.ton = (u.ton || 0) + BONUS_TON; u.premiumUntil = Math.max(u.premiumUntil || 0, Date.now()) + PREMIUM_DAYS * 864e5; u.bonus = 2; await save(); }
+      if (u.bonus !== 2) { u.stars = Math.max(0, (u.stars || 0) + settings.get('bonus_stars') - (u.bonus === 1 ? 100 : 0)); u.ton = (u.ton || 0) + settings.get('bonus_ton'); if (settings.get('premium_days')) u.premiumUntil = Math.max(u.premiumUntil || 0, Date.now()) + settings.get('premium_days') * 864e5; u.bonus = 2; await save(); }
       return json(res, 200, { token, user: pub(u) });
     }
     // ---- всё ниже требует входа
