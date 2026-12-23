@@ -15,7 +15,10 @@ const DEFS = {
   price_latin_rare: { title: 'Латиница редкие, ₽', def: 70, type: 'int', min: 1 },
   price_cyrillic_ordinary: { title: 'Кириллица обычные, ₽', def: 50, type: 'int', min: 1 },
   price_cyrillic_beautiful: { title: 'Кириллица красивые, ₽', def: 90, type: 'int', min: 1 },
-  price_cyrillic_rare: { title: 'Кириллица редкие, ₽', def: 150, type: 'int', min: 1 }
+  price_cyrillic_rare: { title: 'Кириллица редкие, ₽', def: 150, type: 'int', min: 1 },
+  veygram_news_url: { title: 'Системный канал Veygram (ссылка)', def: '', type: 'url' },
+  veygram_support_url: { title: 'Veygram Support (ссылка)', def: '', type: 'url' },
+  rubup_mini_app_url: { title: 'RubUP Mini App (ссылка)', def: '', type: 'url' }
 };
 
 const values = {};
@@ -39,6 +42,9 @@ async function set(pool, key, raw) {
   } else if (d.type === 'name') {
     value = value.replace(/^@/, '');
     if (!/^[A-Za-z0-9_]{4,32}$/.test(value)) throw new Error('Нужен username Telegram, например rodass9.');
+  } else if (d.type === 'url') {
+    if (value && (!/^https:\/\/t\\.me\/[A-Za-z0-9_+/?=&%-]+$/.test(value) && !/^tg:\/\/resolve\?[A-Za-z0-9_=&%-]+$/.test(value)))
+      throw new Error('Нужна ссылка Telegram: https://t.me/... или tg://resolve?...');
   } else if (!value || value.length > 500) throw new Error('Текст от 1 до 500 символов.');
   await pool.query('INSERT INTO bot_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value', [key, String(value)]);
   values[key] = value;
