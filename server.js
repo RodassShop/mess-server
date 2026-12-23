@@ -723,6 +723,9 @@ const server = http.createServer(async (req, res) => {
            WHERE user_id=$1 AND source='veygram_marketplace'
          UNION
          SELECT username FROM bot_usernames WHERE owner_user_id=$1
+         UNION
+         SELECT asset_code AS username FROM shop_user_assets
+           WHERE user_id=$1 AND asset_type='veygram_username'
          ORDER BY username`, [String(me.id)]);
       // Bot-issued +888 numbers are represented by completed purchase requests;
       // legacy shop numbers remain in shop_user_assets.
