@@ -392,7 +392,9 @@ GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] =
 const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); };
 const pub = u => ({ phone: u.phone, name: u.name, username: u.username || '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
 const digits = s => String(s || '').replace(/\D/g, '');
-const fmt = p => p.length === 11 ? `+${p[0]} ${p.slice(1, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : '+' + p;
+const fmt = p => p.startsWith('380') && p.length === 12
+  ? `+380 ${p.slice(3, 5)} ${p.slice(5, 8)} ${p.slice(8, 10)} ${p.slice(10)}`
+  : p.length === 11 ? `+${p[0]} ${p.slice(1, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : '+' + p;
 // Админ: в настройках Render задайте ADMIN_ID (ваш числовой Telegram-id) и ADMIN_PHONE (короткий номер цифрами, 3-6 цифр)
 const ADMIN_ID = process.env.ADMIN_ID, ADMIN_PHONE = digits(process.env.ADMIN_PHONE || '');
 
@@ -407,9 +409,12 @@ const adminTg = (method, body) => fetch(TG_API + '/bot' + ADMIN_BOT_TOKEN + '/' 
 const tg = (method, body) => fetch(`${TG_API}/bot${BOT_TOKEN}/${method}`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
-function newPhone(prefix) { // '1' или '7' + 10 цифр, первая из них 2-9
+function newPhone(prefix) { // +7/+1: 10 цифр после кода; +380: 9 цифр после кода.
   for (;;) {
-    const p = prefix + crypto.randomInt(2, 10) + String(crypto.randomInt(0, 1e9)).padStart(9, '0');
+    const tail = prefix === '380'
+      ? crypto.randomInt(2, 10) + String(crypto.randomInt(0, 1e8)).padStart(8, '0')
+      : crypto.randomInt(2, 10) + String(crypto.randomInt(0, 1e9)).padStart(9, '0');
+    const p = prefix + tail;
     if (!db.phones[p]) return p;
   }
 }
@@ -421,7 +426,7 @@ async function ensureUser(from) {
   if (ADMIN_ID && String(from.id) === ADMIN_ID && /^\d{3,6}$/.test(ADMIN_PHONE) && u.phone !== ADMIN_PHONE && (!db.phones[ADMIN_PHONE] || db.phones[ADMIN_PHONE] === u.id)) {
     if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
   }
-  if (u.phone && u.phone !== ADMIN_PHONE && !/^[17]\d{10}$/.test(u.phone)) { delete db.phones[u.phone]; u.phone = null; } // старый формат
+  if (u.phone && u.phone !== ADMIN_PHONE && !/^(?:[17]\d{10}|380\d{9})$/.test(u.phone)) { delete db.phones[u.phone]; u.phone = null; }
   await save();
   const id=String(u.id);
   await pool.query(
@@ -444,15 +449,15 @@ async function ensureUser(from) {
 const loginKeyboard = { keyboard: [[{ text: 'Мой номер' }, { text: 'Как войти' }]], resize_keyboard: true };
 const shown = u => `Ваш номер Veygram:\n${fmt(u.phone)}\n\nЧто делать дальше:\n1. Откройте приложение Veygram.\n2. Введите этот номер.\n3. Нажмите «Получить код».\n4. Код придёт сюда, в этот чат.\n\nЭто номер для входа в Veygram, не SIM-карта. Код никому не сообщайте.`;
 const askCountry = chat => tg('sendMessage', { chat_id: chat,
-  text: 'Добро пожаловать в Veygram.\n\nЗдесь вы получаете бесплатный номер для входа в приложение.\nНажмите, с какого кода он должен начинаться:',
-  reply_markup: { inline_keyboard: [[{ text: 'Номер на +7', callback_data: 'p:7' }, { text: 'Номер на +1', callback_data: 'p:1' }]] } });
+  text: 'Добро пожаловать в Veygram!\n\nВыбери один из трёх бесплатных номеров для входа:',
+  reply_markup: { inline_keyboard: [[{ text: '+7', callback_data: 'p:7' }, { text: '+1', callback_data: 'p:1' }, { text: '+380', callback_data: 'p:380' }]] } });
 const showNumber = (chat, u) => tg('sendMessage', { chat_id: chat, text: shown(u), reply_markup: loginKeyboard });
 async function onUpdate(up) {
   const cq = up.callback_query;
-  if (cq && cq.from && /^p:[17]$/.test(cq.data || '')) {
+  if (cq && cq.from && /^p:(?:1|7|380)$/.test(cq.data || '')) {
     const u = await ensureUser(cq.from);
     if (!u.phone) {
-      u.phone = newPhone(cq.data[2]); db.phones[u.phone] = u.id; await save();
+      u.phone = newPhone(cq.data.slice(2)); db.phones[u.phone] = u.id; await save();
       await pool.query('UPDATE users SET phone=$2,data=$3::jsonb,updated_at=NOW() WHERE id=$1',[String(u.id),u.phone,JSON.stringify(u)]);
       await pool.query('INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',[String(u.id),u.phone]);
     }

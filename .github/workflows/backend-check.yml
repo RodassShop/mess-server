@@ -48,13 +48,18 @@ jobs:
             psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -f "$migration"
           done
           test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number'")" = "50"
+          test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number' AND quantity_available IS NULL")" = "50"
           test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='stars'")" = "8"
-          echo "All migrations passed; seeded 50 +888 numbers and 8 Stars packages."
+          psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -c "INSERT INTO bot_products(product_type,code,title,prices) VALUES('profile_decoration','smoke-mark','Test mark','{\"RUB\":1}')"
+          psql -h 127.0.0.1 -U postgres -d veygram_test -c "DELETE FROM bot_products WHERE code='smoke-mark'"
+          echo "All migrations passed; +888 supply is unlimited and mark products are supported."
       - name: Smoke test Premium Emoji rendering
         run: node tests/premium-emoji-smoke.js
       - name: Smoke test commerce fulfillment
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/veygram_test
         run: node tests/bot-commerce-smoke.js
+      - name: Smoke test Veygram Bot UI and free number prefixes
+        run: node tests/bot-ui-smoke.js
       - name: Smoke test Veygram app service links
         run: node tests/app-links-smoke.js
