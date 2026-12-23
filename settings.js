@@ -16,6 +16,7 @@ const DEFS = {
   price_cyrillic_ordinary: { title: 'Кириллица обычные, ₽', def: 50, type: 'int', min: 1 },
   price_cyrillic_beautiful: { title: 'Кириллица красивые, ₽', def: 90, type: 'int', min: 1 },
   price_cyrillic_rare: { title: 'Кириллица редкие, ₽', def: 150, type: 'int', min: 1 },
+  veygram_bot_url: { title: 'Veygram Bot (ссылка на магазин)', def: '', type: 'url' },
   veygram_news_url: { title: 'Системный канал Veygram (ссылка)', def: '', type: 'url' },
   veygram_support_url: { title: 'Veygram Support (ссылка)', def: '', type: 'url' },
   rubup_mini_app_url: { title: 'RubUP Mini App (ссылка)', def: '', type: 'url' }
