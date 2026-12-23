@@ -43,7 +43,7 @@ async function set(pool, key, raw) {
     value = value.replace(/^@/, '');
     if (!/^[A-Za-z0-9_]{4,32}$/.test(value)) throw new Error('Нужен username Telegram, например rodass9.');
   } else if (d.type === 'url') {
-    if (value && (!/^https:\/\/t\\.me\/[A-Za-z0-9_+/?=&%-]+$/.test(value) && !/^tg:\/\/resolve\?[A-Za-z0-9_=&%-]+$/.test(value)))
+    if (value && (!/^https:\/\/t\.me\/[A-Za-z0-9_+/?=&%-]+$/.test(value) && !/^tg:\/\/resolve\?[A-Za-z0-9_=&%-]+$/.test(value)))
       throw new Error('Нужна ссылка Telegram: https://t.me/... или tg://resolve?...');
   } else if (!value || value.length > 500) throw new Error('Текст от 1 до 500 символов.');
   await pool.query('INSERT INTO bot_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value', [key, String(value)]);
