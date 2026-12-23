@@ -23,7 +23,7 @@ assert.match(store, /shop_marks/);
 assert.match(store, /Звёзды Veygram/);
 assert.doesNotMatch(store, /shop_names|Юзернеймы/);
 
-assert.match(bot, /\+888 · '\+digits\+' цифры/);
+assert.match(bot, /digits===4\?' цифры':' цифр'/);
 assert.match(bot, /Покупка навсегда/);
 assert.match(bot, /stars_order:1000/);
 assert.match(bot, /stars_order:10000/);
