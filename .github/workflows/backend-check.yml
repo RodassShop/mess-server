@@ -3,6 +3,7 @@ name: Veygram backend checks
 on:
   push:
     branches:
+      - main
       - veygram-backend-integration
   pull_request:
     branches:
