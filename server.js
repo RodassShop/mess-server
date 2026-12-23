@@ -727,6 +727,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && url === '/api/app-links') {
       return json(res, 200, {
+        shop: settings.get('veygram_bot_url') || '',
         news: settings.get('veygram_news_url') || '',
         support: settings.get('veygram_support_url') || '',
         rubup: settings.get('rubup_mini_app_url') || ''
