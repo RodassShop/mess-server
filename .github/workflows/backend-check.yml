@@ -56,3 +56,5 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/veygram_test
         run: node tests/bot-commerce-smoke.js
+      - name: Smoke test Veygram app service links
+        run: node tests/app-links-smoke.js
