@@ -30,8 +30,8 @@ assert.doesNotMatch(bot, /callback_data:'profile'|callback_data:'shop_names'/);
 assert.match(server, /callback_data: 'p:7'/);
 assert.match(server, /callback_data: 'p:1'/);
 assert.match(server, /callback_data: 'p:380'/);
-assert.match(server, /p:\\(\?:1\|7\|380\)/);
-assert.match(server, /380\\d\{9\}/);
+assert.ok(server.includes('/^p:(?:1|7|380)$/'), 'all three prefixes must be accepted');
+assert.ok(server.includes('380\\\\d{9}'), '+380 numbers must pass validation');
 assert.match(server, /prefix === '380'/);
 
 console.log('Veygram Bot UI and three free number prefixes smoke test passed.');
