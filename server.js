@@ -573,13 +573,26 @@ const server = http.createServer(async (req, res) => {
       try {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['bot-requests:' + String(me.id)]);
+        const seller = settings.get('seller');
+        const candidateCode = body.usernameId != null ? 'username:' + Number(body.usernameId) : String(body.code || '');
+        const duplicate = await client.query(
+          `SELECT id,product_title,total,payment_method FROM bot_purchase_requests
+            WHERE user_id=$1 AND product_code=$2 AND status IN ('contact_pending','processing')
+            ORDER BY id DESC LIMIT 1 FOR UPDATE`,
+          [String(me.id),candidateCode]);
+        if (duplicate.rowCount) {
+          const existing = duplicate.rows[0];
+          await client.query('COMMIT');
+          return json(res, 200, { ok:true, request: {
+            id:existing.id, title:existing.product_title, total:Number(existing.total), currency:existing.payment_method
+          }, seller, existing:true });
+        }
         const open = await client.query(
           "SELECT count(*)::int AS n FROM bot_purchase_requests WHERE user_id=$1 AND status IN ('contact_pending','processing')",
           [String(me.id)]);
         if (open.rows[0].n >= settings.get('max_requests'))
           throw new Error('У тебя уже слишком много открытых заявок.');
 
-        const seller = settings.get('seller');
         let request;
         if (body.usernameId != null) {
           const name = await client.query(
