@@ -199,7 +199,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='catalog')return store(msg.message_id);
  if(d==='shop_numbers_4'||d==='shop_numbers_7'){
  const digits=d==='shop_numbers_4'?4:7;
- const label='+888 · '+digits+' цифры';
+ const label='+888 · '+digits+(digits===4?' цифры':' цифр');
  const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\nVeygram ID: '+(linked?.id||'укажу вручную')+'\nVeygram username: '+(linked?.username?'@'+linked.username:'не указан')+'\nTelegram: '+(from.username?'@'+from.username:'не указан')+'\nСпособ оплаты: [указать способ оплаты]';
  return edit(customer,chat,msg.message_id,
  '<b>'+esc(label)+'</b>\nВнутренний номер Veygram. Покупка навсегда.\n\nНомер не является SIM-картой и не принимает SMS. Список номеров в магазине не показывается. Для заказа напиши продавцу.',
