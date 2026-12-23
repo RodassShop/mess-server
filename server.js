@@ -546,6 +546,15 @@ const server = http.createServer(async (req, res) => {
 
     const q = new URL(req.url, 'http://x').searchParams;
 
+    if (req.method === 'GET' && url === '/api/marketplace/requests') {
+      const rows = await pool.query(
+        `SELECT id,product_title,total,payment_method,status,created_at
+           FROM bot_purchase_requests
+          WHERE user_id=$1
+          ORDER BY id DESC LIMIT 30`, [String(me.id)]);
+      return json(res, 200, { requests: rows.rows });
+    }
+
     // ---- IN-APP VEYGRAM MARKETPLACE (shared inventory with Veygram Bot)
     if (req.method === 'GET' && url === '/api/marketplace') {
       const products = await pool.query(
