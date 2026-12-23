@@ -716,6 +716,14 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (req.method === 'GET' && url === '/api/app-links') {
+      return json(res, 200, {
+        news: settings.get('veygram_news_url') || '',
+        support: settings.get('veygram_support_url') || '',
+        rubup: settings.get('rubup_mini_app_url') || ''
+      });
+    }
+
     if (req.method === 'GET' && url === '/api/me') {
       // Merge identities issued by the Android marketplace and the Telegram commerce bot.
       const names = await pool.query(
