@@ -450,7 +450,7 @@ const loginKeyboard = { keyboard: [[{ text: 'Мой номер' }, { text: 'Ка
 const shown = u => `Ваш номер Veygram:\n${fmt(u.phone)}\n\nЧто делать дальше:\n1. Откройте приложение Veygram.\n2. Введите этот номер.\n3. Нажмите «Получить код».\n4. Код придёт сюда, в этот чат.\n\nЭто номер для входа в Veygram, не SIM-карта. Код никому не сообщайте.`;
 const askCountry = chat => tg('sendMessage', { chat_id: chat,
   text: 'Добро пожаловать в Veygram!\n\nВыбери один из трёх бесплатных номеров для входа:',
-  reply_markup: { inline_keyboard: [[{ text: '🇷🇺 +7', callback_data: 'p:7' }, { text: '🇺🇸 +1', callback_data: 'p:1' }, { text: '🇺🇦 +380', callback_data: 'p:380' }]] } });
+  reply_markup: { inline_keyboard: [[{ text: '+7', callback_data: 'p:7' }, { text: '+1', callback_data: 'p:1' }, { text: '+380', callback_data: 'p:380' }]] } });
 const showNumber = (chat, u) => tg('sendMessage', { chat_id: chat, text: shown(u), reply_markup: loginKeyboard });
 async function onUpdate(up) {
   const cq = up.callback_query;
