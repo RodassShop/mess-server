@@ -94,9 +94,8 @@ function createAdminHandler(pool, { admin, customer, sendFile, adminId, adminPho
       if (!u) return show('Пользователь не найден.', [back('users', 'К пользователям')]);
       const assets = await q('SELECT asset_code FROM shop_user_assets WHERE user_id=$1 ORDER BY id DESC LIMIT 10', [id]);
       const buys = await q('SELECT product_title,status FROM bot_purchase_requests WHERE user_id=$1 ORDER BY id DESC LIMIT 5', [id]);
-      const until = Number(u.premium_until);
       return show('<b>' + esc(u.name || 'Пользователь') + '</b>\nTelegram ID: <code>' + esc(u.id) + '</code>\nUsername: ' + esc(u.username ? '@' + u.username : 'нет') +
-        '\nНомер входа: ' + esc(u.phone ? '+' + u.phone : 'нет') + '\nStars: ' + u.stars + '\nPremium: ' + (until > Date.now() ? 'до ' + new Date(until).toLocaleDateString('ru-RU') : 'нет') +
+        '\nНомер входа: ' + esc(u.phone ? '+' + u.phone : 'нет') +
         '\n\nКуплено: ' + esc(assets.map(a => a.asset_code).join(', ') || 'ничего') +
         '\nПоследние заявки: ' + esc(buys.map(b => b.product_title + ' (' + st(b.status).toLowerCase() + ')').join(', ') || 'нет'), [
         [btn('Выдать Stars', 'give:stars:' + id), btn('Дать Premium', 'give:premium:' + id)],
