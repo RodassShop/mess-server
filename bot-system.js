@@ -133,7 +133,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const homeText=linked
  ? '<b>VEYGRAM</b>\n'+esc(settings.get('welcome'))+'\n\nВыбери нужный раздел.'
- : '<b>VEYGRAM</b>\nМагазин цифровых товаров и сервисов.\n\nДля покупок сначала зарегистрируйся через основной бот авторизации Veygram и получи бесплатный номер +1 или +7. После регистрации вернись сюда.';
+ : '<b>VEYGRAM</b>\nМагазин цифровых товаров и сервисов.\n\nДля покупок сначала зарегистрируйся через основной бот авторизации Veygram и бесплатно выбери номер +7, +1 или +380. После регистрации вернись сюда.';
  const home=id=>id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
  const store=id=>edit(customer,chat,id,
  '<b>Магазин Veygram</b>\nВыбери категорию:',[
@@ -279,7 +279,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const state=customerStates.get(tgId);
  if(state?.type==='custom_stars'){
  customerStates.delete(tgId);
- const amount=Number(text.replace(/[\\s,_]/g,''));
+ const amount=Number(text.replace(/[\s,_]/g,''));
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)
  return send(customer,chat,'Укажи целое число от 1 до 1 000 000 000.',[[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\nVeygram ID: '+(linked?.id||'укажу вручную')+'\nVeygram username: '+(linked?.username?'@'+linked.username:'не указан')+'\nTelegram: '+(from.username?'@'+from.username:'не указан')+'\nСпособ оплаты: [указать способ оплаты]';
