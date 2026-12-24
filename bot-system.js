@@ -115,7 +115,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   return r.rows[0]?.username || null;
  }
  const orderIdentity = async (user, telegramUser) => {
-  return 'Veygram username: [впиши свой Veygram username]\\nTelegram username: '+(telegramUser?.username?'@'+telegramUser.username:'не указан');
+  return 'Veygram username: [впиши свой Veygram username]\nTelegram username: '+(telegramUser?.username?'@'+telegramUser.username:'не указан');
  };
  async function createSupport(userId, text, msg) {
  const c = await pool.connect();
@@ -147,8 +147,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
- ? '<b>VEYGRAM</b>\\n'+esc(settings.get('welcome'))+'\\n\\nТвой номер: <b>'+esc(linked.phone)+'</b>\\nВыбери нужный раздел.'
- : '<b>Добро пожаловать в Veygram!</b>\\nПеред началом выбери бесплатный номер для входа: +7, +1 или +380.';
+ ? '<b>VEYGRAM</b>\n'+esc(settings.get('welcome'))+'\n\nТвой номер: <b>'+esc(linked.phone)+'</b>\nВыбери нужный раздел.'
+ : '<b>Добро пожаловать в Veygram!</b>\nПеред началом выбери бесплатный номер для входа: +7, +1 или +380.';
  const home=async id=>{
   if(registered) return id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
   const auth=await authBotUrl();
@@ -156,7 +156,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   return id?edit(customer,chat,id,homeText,rows):send(customer,chat,homeText,rows);
  };
  const store=id=>edit(customer,chat,id,
- '<b>Магазин Veygram</b>\\nВыбери категорию:',[
+ '<b>Магазин Veygram</b>\nВыбери категорию:',[
  [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
  [{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
  [{text:'Верификация',callback_data:'shop_marks'}],
@@ -175,7 +175,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
  if(!r.rows.length && type==='profile_decoration'){
  const note='Здравствуйте! Хочу заказать метку верификации Veygram.\n'+await orderIdentity(linked,from)+'\nЖелаемая метка: [указать]\nСпособ оплаты: [указать способ оплаты]';
- return edit(customer,chat,msg.message_id,'<b>Верификация Veygram</b>\\nМетки приобретаются через продавца. Напиши, какая метка тебе нужна, и уточни доступность.',
+ return edit(customer,chat,msg.message_id,'<b>Верификация Veygram</b>\nМетки приобретаются через продавца. Напиши, какая метка тебе нужна, и уточни доступность.',
  [[{text:'Запросить метку',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
  }
  if(!r.rows.length) return edit(customer,chat,msg.message_id,'Пока нет доступных товаров в этой категории.',[[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
