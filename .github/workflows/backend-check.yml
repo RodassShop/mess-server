@@ -61,6 +61,8 @@ jobs:
         run: node tests/bot-commerce-smoke.js
       - name: Smoke test Veygram Bot UI and free number prefixes
         run: node tests/bot-ui-smoke.js
+      - name: Smoke test Veygram Bot callback navigation and rules
+        run: node tests/bot-callback-navigation.js
       - name: Smoke test shared Veygram login and shop webhook
         run: node tests/shared-bot-webhook-smoke.js
       - name: Smoke test Veygram app service links
