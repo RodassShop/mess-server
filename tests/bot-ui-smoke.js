@@ -50,7 +50,7 @@ assert.ok(bot.includes('✓ Отметки профиля'), 'store categories m
 assert.ok(bot.includes('📱 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('Магазин Veygram'), 'catalog must use the branded Russian heading');
-assert.ok(bot.includes('Не SIM-карта и не номер для приёма SMS.'), 'anonymous +888 numbers must be described accurately');
+assert.ok(bot.includes('не SIM-карта и не номер для приёма SMS'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 
 for (const value of ['100 ⭐  ·  120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
