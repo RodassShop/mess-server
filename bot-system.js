@@ -161,7 +161,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
  [{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
  [{text:'Верификация',callback_data:'shop_marks'}],
- [{text:'Звёзды Veygram',callback_data:'shop_stars'}],
+ [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'}],
  [{text:'Назад',callback_data:'home'}]
  ]);
  const requireUser=async()=>{
@@ -236,17 +236,17 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }
  if(d==='shop_numbers'||d==='anon')return store(msg.message_id);
  if(d==='shop_stars')return edit(customer,chat,msg.message_id,
- '<b>Звёзды Veygram</b>\n\nВыбери готовый пакет или введи собственное количество. Заказ и способ оплаты согласуются с продавцом.',
- [[{text:'1 000 звёзд',callback_data:'stars_order:1000'}],
-  [{text:'10 000 звёзд',callback_data:'stars_order:10000'}],
-  [{text:'50 000 звёзд',callback_data:'stars_order:50000'}],
+ '<b>⭐ Звёзды Veygram</b>\n\nВыбери готовый пакет или введи собственное количество. Заказ и способ оплаты согласуются с продавцом.',
+ [[{text:'⭐ 1 000 звёзд',callback_data:'stars_order:1000'}],
+  [{text:'⭐ 10 000 звёзд',callback_data:'stars_order:10000'}],
+  [{text:'⭐ 50 000 звёзд',callback_data:'stars_order:50000'}],
   [{text:'Своя сумма',callback_data:'stars_custom'}],
   [{text:'Назад в магазин',callback_data:'catalog'}]]);
  if(d.startsWith('stars_order:')){
  const amount=Number(d.split(':')[1]);
  if(![1000,10000,50000].includes(amount))return store(msg.message_id);
   const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
- return edit(customer,chat,msg.message_id,'<b>'+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.',
+ return edit(customer,chat,msg.message_id,'<b>⭐ '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
