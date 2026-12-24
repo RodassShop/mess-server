@@ -410,6 +410,27 @@ const adminTg = (method, body) => fetch(TG_API + '/bot' + ADMIN_BOT_TOKEN + '/' 
 const tg = (method, body) => fetch(`${TG_API}/bot${BOT_TOKEN}/${method}`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
+// Validate the exact login bot token before attempting code delivery.
+// A Telegram 404 from getMe means the configured token/API endpoint is invalid.
+let authBotStatusCache = { at: 0, ok: false, username: null, error: 'not_checked' };
+async function getAuthBotStatus() {
+  if (!BOT_TOKEN) return { ok: false, error: 'BOT_TOKEN is not configured' };
+  if (Date.now() - authBotStatusCache.at < 60000) return authBotStatusCache;
+  try {
+    const response = await fetch(TG_API + '/bot' + BOT_TOKEN + '/getMe');
+    const data = await response.json();
+    authBotStatusCache = {
+      at: Date.now(),
+      ok: !!(response.ok && data.ok && data.result?.id),
+      username: data.result?.username || null,
+      error: data.ok ? null : (data.description || 'Telegram getMe failed')
+    };
+  } catch (error) {
+    authBotStatusCache = { at: Date.now(), ok: false, username: null, error: error.message };
+  }
+  return authBotStatusCache;
+}
+
 function newPhone(prefix) { // +7/+1: 10 цифр после кода; +380: 9 цифр после кода.
   for (;;) {
     const tail = prefix === '380'
@@ -518,6 +539,14 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && url === '/api/code') {
       const p = digits((await readBody(req)).phone);
+      if (!/^(?:[17]\\d{10}|380\\d{9})$/.test(p)) {
+        return json(res, 400, { error: 'Введите номер, который выдал бот авторизации Veygram.' });
+      }
+      const botStatus = await getAuthBotStatus();
+      if (!botStatus.ok) {
+        console.error('Auth bot token check failed:', botStatus.error || 'unknown');
+        return json(res, 503, { error: 'Бот авторизации сейчас недоступен. Сервер не подтвердил токен бота через Telegram.' });
+      }
       let tgId = db.phones[p];
       // The bot writes both the legacy JSON state and user_phones. Recover the
       // Telegram chat id from PostgreSQL if the in-memory map is stale after restart.
@@ -534,13 +563,21 @@ const server = http.createServer(async (req, res) => {
       // Не больше 10 кодов на номер за сутки (защита от подбора)
       const recent = (codeRequests.get(p) || []).filter(t => Date.now() - t < 864e5);
       if (recent.length >= settings.get('codes_per_day')) return json(res, 429, { error: 'Слишком много кодов за сутки. Попробуйте позже.' });
-      codeRequests.set(p, [...recent, Date.now()]);
       const code = String(crypto.randomInt(0, 100000)).padStart(5, '0');
       const r = await tg('sendMessage', { chat_id: tgId, text: `Код входа: ${code}\nНикому его не сообщайте.` });
       if (!r.ok) {
-        console.error('Login code delivery failed:', r.description || r.error_code || 'unknown Telegram API error');
-        return json(res, 502, { error: 'Telegram не доставил код: ' + (r.description || 'неизвестная ошибка бота') });
+        console.error('Login code delivery failed:', {
+          error_code: r.error_code || null,
+          description: r.description || 'unknown Telegram API error',
+          auth_bot: botStatus.username || null,
+          chat_id_suffix: String(tgId).slice(-4)
+        });
+        const detail = r.description || 'неизвестная ошибка бота';
+        return json(res, 502, { error: 'Telegram не доставил код: ' + detail });
       }
+      // Count only successfully delivered codes; failed Telegram calls must not
+      // consume the user's daily quota.
+      codeRequests.set(p, [...recent, Date.now()]);
       codes.set(p, { code, exp: Date.now() + 300000, tries: 0, sent: Date.now() });
       return json(res, 200, { ok: true });
     }
