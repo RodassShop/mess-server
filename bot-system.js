@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-final-06';
+const ART_VERSION = '20261224-veygram-final-07';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -209,29 +209,49 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  return null;
  };
  const ensureNumberStock=async digits=>{
-  const countAvailable=async()=>pool.query("SELECT count(*)::int n FROM bot_products WHERE product_type='anonymous_number' AND active=TRUE AND (quantity_available IS NULL OR quantity_available>0) AND regexp_replace(title,'[^0-9]','','g') ~ ('^888[0-9]{'||$1::int||'}
- const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
- const category=type==='anonymous_number'?'Анонимные номера +888'+(digits?' · '+digits+' цифр':''):type==='profile_decoration'?'ВЕРИФИКАЦИЯ':'VEYGRAM STARS';
-  const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png');
- if(!r.rows.length){
-  const caption='<b>'+category+'</b>\n\nСвободные номера закончились. Попробуй обновить список чуть позже.';
-  return photoCard(chat,msg,type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
- }
- // Each product is its own Telegram photo card, not a long list hidden behind buttons.
- for(let i=0;i<r.rows.length;i++){
-  const p=r.rows[i];
-  const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k));
-  const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
-  const description=String(p.description||'Описание товара уточняется.').slice(0,420);
-  const caption='<b>'+esc(p.title)+'</b>\n<i>'+category+'</i>\n\n'+esc(description)+'\n\n<b>Цена:</b> '+esc(priceLine);
-  const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code+':'+(digits||'')}]];
-  if(i===r.rows.length-1){
-   if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
-   if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
-   rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
+  const countAvailable=async()=>{
+   const r=await pool.query("SELECT count(*)::int n FROM bot_products WHERE product_type='anonymous_number' AND active=TRUE AND (quantity_available IS NULL OR quantity_available>0) AND regexp_replace(title,'[^0-9]','','g') LIKE '888%' AND length(regexp_replace(title,'[^0-9]','','g'))=3+$1",[digits]);
+   return r.rows[0].n;
+  };
+  let available=await countAvailable();
+  // Fill the visible page with unique internal Veygram numbers; no fixed catalogue cap.
+  for(let attempt=0;available<8&&attempt<500;attempt++){
+   const suffix=String(crypto.randomInt(0,10**digits)).padStart(digits,'0');
+   const phone='+888'+suffix;
+   const code='anon_888'+suffix;
+   const prices=digits===4?{RUB:120,XTR:100}:{RUB:80,XTR:75};
+   const added=await pool.query(
+    "INSERT INTO bot_products(product_type,code,title,description,prices,quantity_total,quantity_available) SELECT 'anonymous_number',$1,$2,'Внутренний номер Veygram для профиля. Закрепляется за покупателем навсегда; не принимает SMS.',$3::jsonb,1,1 WHERE NOT EXISTS(SELECT 1 FROM bot_products WHERE title=$2) AND NOT EXISTS(SELECT 1 FROM user_phones WHERE phone=$2) ON CONFLICT(code) DO NOTHING RETURNING id",
+    [code,phone,JSON.stringify(prices)]);
+   if(added.rowCount)available++;
   }
-  await photoCard(chat,i===0?msg:null,productArt(p),caption,rows);
- }
+ };
+ const products=async(type,page=0,digits=null)=>{
+  if(type==='anonymous_number'&&(digits===4||digits===7))await ensureNumberStock(digits);
+  const digitFilter="($2::int IS NULL OR (regexp_replace(title,'[^0-9]','','g') LIKE '888%' AND length(regexp_replace(title,'[^0-9]','','g'))=3+$2))";
+  const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND "+digitFilter+" ORDER BY id LIMIT 8 OFFSET $3",[type,digits,page*8]);
+  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND "+digitFilter,[type,digits]);
+  const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
+  const category=type==='anonymous_number'?'Анонимные номера +888'+(digits?' · '+digits+' цифр':''):type==='profile_decoration'?'ВЕРИФИКАЦИЯ':'VEYGRAM STARS';
+  const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png');
+  if(!r.rows.length){
+   const caption='<b>'+category+'</b>\\n\\nСвободные номера закончились. Попробуй обновить список чуть позже.';
+   return photoCard(chat,msg,art,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
+  }
+  for(let i=0;i<r.rows.length;i++){
+   const p=r.rows[i];
+   const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k));
+   const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
+   const description=String(p.description||'Описание товара уточняется.').slice(0,420);
+   const caption='<b>'+esc(p.title)+'</b>\\n<i>'+category+'</i>\\n\\n'+esc(description)+'\\n\\n<b>Цена:</b> '+esc(priceLine);
+   const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code+':'+(digits||'')}]];
+   if(i===r.rows.length-1){
+    if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
+    if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
+    rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
+   }
+   await photoCard(chat,i===0?msg:null,productArt(p),caption,rows);
+  }
  };
  const checkLimit=async c=>{
  await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['bot-requests:'+linked.id]);
