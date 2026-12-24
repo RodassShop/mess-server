@@ -211,9 +211,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  await send(customer,chat,'Сначала выбери бесплатный номер Veygram: +7, +1 или +380. Открой бот авторизации, выбери код страны и вернись сюда.',rows);
  return null;
  };
- const products=async(type,page=0)=>{
- const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8]);
- const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
+ const products=async(type,page=0,digits=null)=>{
+ const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($3::int IS NULL OR length(code)-8=$3) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8,digits]);
+ const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($2::int IS NULL OR length(code)-8=$2)",[type,digits]);
  const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
  const category=type==='anonymous_number'?'КОЛЛЕКЦИОННЫЕ НОМЕРА +888':type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
   const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png';
@@ -230,8 +230,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const caption='<b>'+esc(p.title)+'</b>\n<i>'+category+'</i>\n\n'+esc(description)+'\n\n<b>Цена:</b> '+esc(priceLine);
   const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code}]];
   if(i===r.rows.length-1){
-   if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)}]);
-   if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)}]);
+   if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
+   if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
    rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
   }
   await photoCard(chat,i===0?msg:null,productArt(p),caption,rows);
@@ -272,7 +272,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='rules')return edit(customer,chat,msg.message_id,
  '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Коротко о регистрации, покупках и безопасности</i>\n\n<b>1. Бесплатный номер для входа</b>\nПри первом запуске выбери один вариант: +7, +1 или +380. Выданный номер закрепляется за твоим аккаунтом и отображается на главной странице бота. Это номер Veygram, а не SIM-карта.\n\n<b>2. Коллекционные номера +888</b>\nЭто внутренние номера для оформления профиля. Они не принимают SMS и не используются для входа. Условия и наличие продавец подтверждает до оплаты.\n\n<b>3. Заказы и оплата</b>\nПокупка оформляется через кнопку «Связаться с продавцом». Оплата и выдача выполняются вручную через @'+esc(seller)+'. До перевода денег проверь товар, цену и способ получения. Бот не принимает оплату автоматически.\n\n<b>4. Цифровые товары и возврат</b>\nДо оплаты уточни все характеристики. После подтверждённой передачи цифрового товара возврат может быть невозможен, кроме случаев, предусмотренных применимыми правилами и законом.\n\n<b>5. Безопасность</b>\nНикому не сообщай код входа, пароль или данные аккаунта. Администратор Veygram никогда не просит прислать код подтверждения.',
  [[{text:'‹ Назад',callback_data:'home'}],[{text:'Открыть магазин',callback_data:'catalog'}]]);
- if(d==='shop_numbers_4'||d==='shop_numbers_7'){
+ if(d==='shop_numbers_4'||d==='shop_numbers_7')return products('anonymous_number',0,d==='shop_numbers_4'?4:7);
+ if(false){
  const digits=d==='shop_numbers_4'?4:7;
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
   const numberPrice=digits===4?'100 Telegram Stars / 120 ₽':'75 Telegram Stars / 80 ₽';
@@ -307,7 +308,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
  if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Верификация',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png','<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
- if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0);}
+ if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
  const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
  if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
