@@ -27,7 +27,7 @@ function makeSvg(type, code) {
     const numberMatch = k.match(/^ANON_(888\d{4}|888\d{7})$/);
     const numberValue = numberMatch ? '+' + numberMatch[1] : '+888';
     const digitCount = numberMatch ? numberMatch[1].length - 3 : (k === '7' || k === 'NUMBER_7' ? 7 : 4);
-    const digits = digitCount === 7 ? '7 ЦИФР' : '4 ЦИФРЫ';
+    const digits = k === 'NUMBERS' ? '4 И 7 ЦИФРЫ' : digitCount === 7 ? '7 ЦИФР' : '4 ЦИФРЫ';
     const numberFontSize = numberMatch ? (numberValue.length > 9 ? 60 : 82) : 100;
     hero = '<ellipse cx="875" cy="535" rx="245" ry="28" fill="#020615" opacity=".7" filter="url(#shadow)"/><circle cx="875" cy="330" r="220" fill="url(#glow)" opacity=".55"/><g transform="translate(650 195)"><rect x="12" y="18" width="430" height="285" rx="34" fill="#050B19" stroke="#BDEBFF" stroke-opacity=".7" stroke-width="2"/><rect x="27" y="33" width="400" height="255" rx="25" fill="url(#metal)" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="2"/><path d="M47 58 H407" stroke="#FFF" stroke-opacity=".45" stroke-width="2"/><text x="227" y="105" text-anchor="middle" fill="#EAF7FF" font-size="19" font-weight="800" letter-spacing="8">VEYGRAM</text><text x="227" y="211" text-anchor="middle" fill="#FFFFFF" font-size="' + numberFontSize + '" font-weight="900" letter-spacing="-4">' + numberValue + '</text><text x="227" y="253" text-anchor="middle" fill="#E5F4FF" font-size="18" font-weight="800" letter-spacing="5">' + digits + '</text><path d="M68 272 H386" stroke="#FFF" stroke-opacity=".25"/></g><g fill="#BCEBFF"><circle cx="665" cy="200" r="4"/><circle cx="1080" cy="470" r="5"/><circle cx="1055" cy="180" r="3"/></g>';
   } else if (isStars) {
@@ -49,7 +49,7 @@ async function getProductArt(type, code) {
   return cache.get(key);
 }
 async function getCoverArt(name) {
-  const map = {welcome:['profile_decoration','WELCOME'],catalog:['profile_decoration','CATALOG'],numbers:['anonymous_number','4'],stars:['stars','STARS'],verify:['profile_decoration','CHECK']};
+  const map = {welcome:['profile_decoration','WELCOME'],catalog:['profile_decoration','CATALOG'],numbers:['anonymous_number','NUMBERS'],stars:['stars','STARS'],verify:['profile_decoration','CHECK']};
   const item = map[name];
   if (!item) throw new Error('Unknown Veygram cover artwork');
   return getProductArt(item[0],item[1]);
