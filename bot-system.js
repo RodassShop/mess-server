@@ -80,13 +80,13 @@ const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
+const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
 const SHOP_ART = {
- // A coherent dark-indigo / violet visual family; consistent source and crop.
- welcome: 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&h=675&q=88',
- catalog: 'https://images.unsplash.com/photo-1557682250-33bd709cbe85?auto=format&fit=crop&w=1200&h=675&q=88',
- numbers: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&h=675&q=88',
- stars: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1200&h=675&q=88',
- verify: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1200&h=675&q=88',
+ welcome: ART_BASE_URL + '/bot-art/welcome.png',
+ catalog: ART_BASE_URL + '/bot-art/catalog.png',
+ numbers: ART_BASE_URL + '/bot-art/numbers.png',
+ stars: ART_BASE_URL + '/bot-art/stars.png',
+ verify: ART_BASE_URL + '/bot-art/verify.png',
 };
 
 function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, authBotToken, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
@@ -177,13 +177,13 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
- [{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],
- [{text:'📘 Правила',callback_data:'rules'}],
+ [{text:'🛍 Открыть магазин',callback_data:'catalog'}],
+ [{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>VEYGRAM</b>  ·  <b>ТВОЁ ПРОСТРАНСТВО</b> 💜\\n\\nС возвращением! Твой аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать:\\n\\nВыбирай товары в магазине или активируй промокод — всё в одном месте.'
-  : '<b>VEYGRAM</b>  ·  <b>ДОБРО ПОЖАЛОВАТЬ</b> 💜\\n\\nНачни с бесплатного номера Veygram: выбери код страны <b>+7, +1 или +380</b> в боте авторизации.\\n\\nПосле получения номера вернись сюда — откроются магазин и остальные возможности.';
+  ? '<b>VEYGRAM</b>  ·  <b>ТВОЙ АККАУНТ</b> 💜\\n\\nС возвращением! Аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать:\\n\\nВ магазине доступны номера +888, звёзды Veygram и отметки профиля. Промокод можно активировать в любой момент.'
+  : '<b>VEYGRAM</b>  ·  <b>ДОБРО ПОЖАЛОВАТЬ</b> 💜\\n\\nПолучи бесплатный номер Veygram: выбери код страны <b>+7, +1 или +380</b> в боте авторизации.\\n\\nЗатем вернись сюда — сможешь открыть магазин и активировать промокод.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     [{text:String(linked.phone),copy_text:{text:String(linked.phone)}}],
