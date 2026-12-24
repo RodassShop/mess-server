@@ -45,9 +45,9 @@ assert.ok(bot.includes("if(d==='shop_verify')"), 'verification must open its own
 assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
-assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-03'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-04'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
-assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-03"),
+assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-04"),
   'first-run login artwork must also use the refreshed image URL');
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
