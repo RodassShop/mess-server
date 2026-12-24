@@ -102,8 +102,11 @@ function png(raw) {
  const chunk=(n,d)=>{const t=Buffer.from(n),l=Buffer.alloc(4),c=Buffer.alloc(4);l.writeUInt32BE(d.length);c.writeUInt32BE(crc32(Buffer.concat([t,d])));return Buffer.concat([l,t,d,c]);};
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(scan,{level:9})),chunk('IEND',Buffer.alloc(0))]);
 }
-function render(kind) {
- const p=palettes[kind];if(!p)throw new Error('Unknown Veygram artwork');
+function render(kind, variant='') {
+ const base=palettes[kind];if(!base)throw new Error('Unknown Veygram artwork');
+ const p={...base,a:[...base.a],b:[...base.b]};
+ let seed=0;for(const ch of String(variant))seed=(seed*31+ch.charCodeAt(0))>>>0;
+ if(variant){const shift=seed%75-37;p.a=p.a.map((v,i)=>Math.max(0,Math.min(255,v+shift+(i===1?18:0))));p.b=p.b.map((v,i)=>Math.max(0,Math.min(255,v-shift+(i===2?22:0))));}
  const b=Buffer.alloc(W*H*4);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=y/H,dx=(x-730)/590,dy=(y-265)/440,g=Math.max(0,1-Math.sqrt(dx*dx+dy*dy));
@@ -144,12 +147,32 @@ function render(kind) {
   circle(b,720,270,145,[p.b[0],p.b[1],p.b[2],28],3);
   star(b,720,270,112,[255,211,143,255]);
   star(b,610,165,22,[255,255,255,235]);star(b,827,190,16,[255,255,255,230]);star(b,824,358,25,[194,167,255,255]);
+ } else if(variant==='fake'||variant==='skam'){
+  circle(b,720,266,155,[p.b[0],p.b[1],p.b[2],45],12);
+  rr(b,590,195,260,145,28,[17,23,48,255]);
+  rr(b,600,205,240,125,22,[p.a[0],p.a[1],p.a[2],210]);
+  text(b,variant.toUpperCase(),620,255,5,[255,255,255,255]);
+  circle(b,720,266,175,[p.b[0],p.b[1],p.b[2],110],3);
  } else {
   shield(b,720,266,124,[89,224,197,255]);
   circle(b,720,266,158,[p.b[0],p.b[1],p.b[2],100],2);
+  if(variant==='check')text(b,'OK',690,250,4,[255,255,255,255]);
  }
- text(b,'01  /  VEYGRAM',594,405,2,[197,207,229,230]);
+ const label=String(variant||'01 / VEYGRAM').toUpperCase().replace(/[^A-Z0-9+._ -]/g,'').slice(0,22);
+ if(variant){
+  rr(b,585,392,270,42,12,[7,12,28,210]);
+  text(b,label,602,405,Math.max(1,Math.min(2.4,220/Math.max(1,label.length*7))),[244,246,255,255]);
+ } else text(b,'01  /  VEYGRAM',594,405,2,[197,207,229,230]);
  return png(b);
 }
 function getArt(kind){if(!cache.has(kind))cache.set(kind,render(kind));return cache.get(kind);}
-module.exports={getArt,artworkNames:Object.keys(palettes)};
+function getProductArt(kind,code){
+ const key='product:'+kind+':'+String(code);
+ if(!cache.has(key)){
+  const artKind=kind==='anonymous_number'?'numbers':kind==='profile_decoration'?'verify':kind==='stars'?'stars':null;
+  if(!artKind)throw new Error('Unknown Veygram product artwork');
+  cache.set(key,render(artKind,String(code)));
+ }
+ return cache.get(key);
+}
+module.exports={getArt,getProductArt,artworkNames:Object.keys(palettes)};

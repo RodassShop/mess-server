@@ -177,8 +177,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
- [{text:'🛍 Магазин',callback_data:'catalog'}],
- [{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}],
+ [{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
@@ -191,17 +190,27 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    ]);
    const auth=await authBotUrl();
    const rows=auth
-    ? [[{text:'📱 Получить бесплатный номер',url:auth}],[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]]
-    : [[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]];
+    ? [[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],[{text:'📱 Получить бесплатный номер',url:auth}]]
+    : [[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}]];
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
-  const store=msg=>photoCard(chat,msg,SHOP_ART.catalog,
-  '🛍 <b>Магазин Veygram</b>\n<i>Твой профиль — твои правила.</i>\n\nВыбирай коллекционный номер +888, звёзды или стильную отметку. Внутри каждой категории — описание, стоимость и способ оформить заказ.\n\n✦ Все покупки оформляются с подтверждением продавца.',
-  [
-  [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
-  [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'},{text:'✓ Отметки профиля',callback_data:'shop_marks'}],
-  [{text:'‹ Главное меню',callback_data:'home'}]
-  ]);
+  const store=async msg=>{
+   await photoCard(chat,msg,SHOP_ART.catalog,
+    '🛍 <b>Магазин Veygram</b>\n<i>Коллекция для твоего профиля</i>\n\nВыбери категорию. У каждого товара — отдельная иллюстрация, описание, цена и оформление заказа. Покупки подтверждаются продавцом вручную.',
+    [[{text:'‹ Главное меню',callback_data:'home'}]]);
+   const categories=[
+    {kind:'anonymous_number',code:'plus888',title:'+888',subtitle:'Коллекционные номера',body:'Внутренние номера Veygram для профиля. Не являются SIM-картами и не принимают SMS.',buttons:[[{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}]]},
+    {kind:'stars',code:'stars',title:'Veygram Stars',subtitle:'Звёзды для покупок',body:'Выбери пакет звёзд или укажи своё количество. Стоимость подтвердит продавец.',buttons:[[{text:'Выбрать пакет ⭐',callback_data:'shop_stars'}]]},
+    {kind:'profile_decoration',code:'fake',title:'Знак FAKE',subtitle:'Отметка профиля',body:'Коллекционная отметка FAKE. 30 ⭐ / 30 ₽.',buttons:[[{text:'Выбрать FAKE',callback_data:'mark_buy:FAKE'}]]},
+    {kind:'profile_decoration',code:'skam',title:'Знак SKAM',subtitle:'Отметка профиля',body:'Коллекционная отметка SKAM. 30 ⭐ / 30 ₽.',buttons:[[{text:'Выбрать SKAM',callback_data:'mark_buy:SKAM'}]]},
+    {kind:'profile_decoration',code:'check',title:'Галочка ✓',subtitle:'Отметка профиля',body:'Коллекционная галочка для профиля. 100 ⭐ / 120 ₽.',buttons:[[{text:'Выбрать галочку',callback_data:'mark_buy:CHECK'}]]}
+   ];
+   for(const item of categories){
+    const art=ART_BASE_URL+'/bot-art/product/'+item.kind+'/'+encodeURIComponent(item.code)+'.png';
+    await photoCard(chat,null,art,'<b>'+esc(item.title)+'</b>\n<i>'+esc(item.subtitle)+'</i>\n\n'+esc(item.body),[...item.buttons,[{text:'‹ В магазин',callback_data:'catalog'}]]);
+   }
+   return send(customer,chat,'Выбери товар выше или вернись в главное меню.',[[{text:'Главное меню',callback_data:'home'}]]);
+  };
   const requireUser=async()=>{
  if(linked&&linked.phone)return linked;
  const auth=await authBotUrl();
@@ -214,9 +223,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
  const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
  const category=type==='anonymous_number'?'КОЛЛЕКЦИОННЫЕ НОМЕРА +888':type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
+  const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png';
  if(!r.rows.length){
   const caption='<b>'+category+'</b>\n\nВ этой категории пока нет доступных товаров.';
-  return photoCard(chat,msg,art,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
+  return photoCard(chat,msg,type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  }
  // Each product is its own Telegram photo card, not a long list hidden behind buttons.
  for(let i=0;i<r.rows.length;i++){
@@ -231,7 +241,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)}]);
    rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
   }
-  await photoCard(chat,i===0?msg:null,art,caption,rows);
+  await photoCard(chat,i===0?msg:null,productArt(p),caption,rows);
  }
  };
  const checkLimit=async c=>{
@@ -297,16 +307,16 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [[{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'},{text:'SKAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SKAM'}],
   [{text:'✓ Галочка · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
   [{text:'‹ В магазин',callback_data:'catalog'}]]);
- if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка ✓',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SKAM'?{title:'Метка SKAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';return photoCard(chat,msg,SHOP_ART.verify,'<b>⭐ '+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к отметкам',callback_data:'shop_marks'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка ✓',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SKAM'?{title:'Метка SKAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png','<b>⭐ '+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к отметкам',callback_data:'shop_marks'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0);}
  if(d.startsWith('bproduct:')){
  const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
  if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
  const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
- rows.push([{text:'Назад',callback_data:p.product_type==='profile_decoration'?'shop_marks':'shop_stars'}]);
+ rows.push([{text:'‹ Назад к товарам',callback_data:'blist:'+p.product_type+':0'}]);
  const numberInfo=p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
- return photoCard(chat,msg,p.product_type==='anonymous_number'?SHOP_ART.numbers:p.product_type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,'✦ <b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Доступные способы оплаты</b>\nВыбери вариант ниже. Заказ подтверждается продавцом вручную.',rows);
+ return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png','✦ <b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Доступные способы оплаты</b>\nВыбери вариант ниже. Заказ подтверждается продавцом вручную.',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
