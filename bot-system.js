@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-final-08';
+const ART_VERSION = '20261224-veygram-final-09';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -308,7 +308,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
- if(d==='shop_verify')return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/verify.png'),
+ if(d==='shop_verify')return photoCard(chat,msg,SHOP_ART.verify,
  '<b>Отметки профиля</b>\nВыбери, какую отметку хочешь добавить.',
  [[{text:'Галочка · верификация · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
   [{text:'Метка SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
