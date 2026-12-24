@@ -523,7 +523,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); let h; try { h = fs.readFileSync(__dirname + '/index.html'); } catch { h = PAGE; } return res.end(h); }
 
     // Public, cacheable first-party PNG artwork used by Veygram Telegram cards.
-    const artMatch = url.match(/^\\/bot-art\\/([a-z]+)\\.png$/);
+    const artMatch = url.match(/^\/bot-art\/([a-z]+)\.png$/);
     if (req.method === 'GET' && artMatch) {
       try {
         const image = botArt.getArt(artMatch[1]);
