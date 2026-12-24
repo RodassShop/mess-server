@@ -232,7 +232,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND "+digitFilter+" ORDER BY id LIMIT 8 OFFSET $3",[type,digits,page*8]);
   const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND "+digitFilter,[type,digits]);
   const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
-  const category=type==='anonymous_number'?'Анонимные номера +888'+(digits?' · '+digits+' цифр':''):type==='profile_decoration'?'ВЕРИФИКАЦИЯ':'VEYGRAM STARS';
+  const category=type==='anonymous_number'?'Анонимные номера +888'+(digits?' · '+digits+(digits===4?' цифры':' цифр'):''):type==='profile_decoration'?'ВЕРИФИКАЦИЯ':'VEYGRAM STARS';
   const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png');
   if(!r.rows.length){
    const caption='<b>'+category+'</b>\n\nСвободные номера закончились. Попробуй обновить список чуть позже.';
