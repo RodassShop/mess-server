@@ -142,8 +142,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
- [{text:'⭐ Магазин',callback_data:'catalog'}],
- [{text:'⭐ Промокод',callback_data:'promo'}],
+ [{text:'Магазин',callback_data:'catalog'}],
+ [{text:'Промокод',callback_data:'promo'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
