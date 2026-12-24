@@ -265,7 +265,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(q){
  await customer('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
  const d=String(q.data||'');
- if(!registered && ['catalog','shop_numbers','shop_numbers_4','shop_numbers_7','shop_stars','shop_marks','shop_verify'].includes(d)) return requireUser();
+ if(!registered && ['catalog','shop_numbers','shop_numbers_4','shop_numbers_7','shop_stars','shop_verify'].includes(d)) return requireUser();
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
  if(d==='rules')return edit(customer,chat,msg.message_id,
@@ -298,12 +298,6 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
- if(d==='shop_marks')return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/verify.png',
- '✓ <b>ВЕРИФИКАЦИЯ</b>\\n<i>Коллекционные отметки профиля</i>\\n\\nВыбери одну из трёх отметок. У каждой — отдельная иллюстрация и карточка товара.',
- [[{text:'Галочка ✓ · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
-  [{text:'SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
-  [{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
-  [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
  if(d==='shop_verify')return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/verify.png',
  '✓ <b>ВЕРИФИКАЦИЯ</b>\\n<i>Коллекционные отметки профиля</i>\\n\\nВыбери одну из трёх отметок. У каждой — отдельная иллюстрация и карточка товара.',
  [[{text:'Галочка ✓ · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
