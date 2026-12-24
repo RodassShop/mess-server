@@ -68,7 +68,8 @@ async function main() {
     assert.ok(rules, 'rules button must edit the active photo card');
     assert.ok(rules.body.media.media.includes('/bot-art/rules.jpg'));
     assert.ok(rules.body.media.caption.includes('ПРАВИЛА VEYGRAM'));
-    assert.ok(rules.body.media.caption.includes('возврат может быть ограничен применимыми правилами и законом'));
+    assert.ok(rules.body.media.caption.includes('Номера +888') && rules.body.media.caption.includes('не принимают SMS'));
+    assert.ok(rules.body.media.caption.includes('Никому не пересылай коды входа и пароли'));
 
     const beforePromo = calls.length;
     await handlers.onCustomer({ callback_query: { id: 'callback-promo', data: 'promo', from: { id: 42, username: 'test' }, message: { message_id: 100, chat: { id: 42 }, photo: [{ file_id: 'photo-id' }] } } });
