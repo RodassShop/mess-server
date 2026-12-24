@@ -80,7 +80,7 @@ assert.ok(bot.includes('не SIM-карта и не номер для получ
   '+888 must be described as internal Veygram numbers, not SIMs');
 assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller checkout must not contain a username placeholder');
 assert.ok(bot.includes('getVeygramUsername(user.id)') && bot.includes('Veygram ID:') && bot.includes('Telegram ID:') && bot.includes('Telegram username:'), 'seller message must separate Veygram identity from Telegram identity');
-assert.ok(bot.includes("'/bot-art/product/anonymous_number/'+digits+'.png'"), 'four- and seven-digit numbers must use their matching product artwork');
+assert.ok(bot.includes("const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png'"), 'each number SKU must use its own matching artwork');
 assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)"), 'number pages must load the live inventory by selected length');
 assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
 assert.ok(!bot.includes('LIMIT 50'), 'number catalogue must not impose a 50-item limit');
