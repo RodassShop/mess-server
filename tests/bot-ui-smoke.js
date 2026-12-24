@@ -92,7 +92,7 @@ for (const value of ['FAKE', 'SCAM', '30 ⭐ / 30 ₽',
   'mark_buy:CHECK', 'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom']) {
   assert.ok(bot.includes(value), 'missing agreed catalog item or price: ' + value);
 }
-assert.ok(bot.includes('не SIM-карта и не номер для получения SMS'),
+assert.ok(bot.includes('не является SIM-картой и не принимает SMS'),
   '+888 must be described as internal Veygram numbers, not SIMs');
 assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller checkout must not contain a username placeholder');
 assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='(укажи удобный способ оплаты)')") && bot.includes("Мой Veygram username: (укажу здесь)\\nМой Telegram:") && bot.includes("Способ оплаты: '+paymentMethod"), 'seller contact text must use the requested buyer-fillable Veygram username and payment fields');
