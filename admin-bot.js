@@ -272,7 +272,7 @@ function createAdminHandler(pool, { admin, customer, sendFile, adminId, adminPho
           await pool.query('UPDATE bot_products SET active=NOT active,updated_at=NOW() WHERE id=$1', [Number(a)]);
           await audit(tgId, 'product_toggled', 'product', a);
           return item(Number(a));
-        case 'addnumber': return ask({ type: 'addnumber' }, 'Отправьте новый номер: +888 и ещё 8 цифр.', 'numbers:0');
+        case 'addnumber': return ask({ type: 'addnumber' }, 'Отправьте новый номер: +888 и ещё 4 или 7 цифр.', 'numbers:0');
         case 'addstars': return ask({ type: 'addstars' }, 'Сколько Stars в пакете? Число от 500.', 'stars');
         case 'botnames': return names();
         case 'name': return name(Number(a));
@@ -415,12 +415,14 @@ function createAdminHandler(pool, { admin, customer, sendFile, adminId, adminPho
     }
     if (d.type === 'addnumber') {
       const phone = '+' + text.replace(/\D/g, '');
-      if (!/^\+888\d{8}$/.test(phone)) return send('Нужен номер +888 и ещё 8 цифр.');
+      if (!/^\+888(?:\d{4}|\d{7})$/.test(phone)) return send('Нужен номер +888 и ещё 4 или 7 цифр.');
       if (await one('SELECT 1 x FROM bot_products WHERE title=$1 UNION ALL SELECT 1 FROM user_phones WHERE phone=$1', [phone])) return send('Такой номер уже есть.');
-      await pool.query("INSERT INTO bot_products(product_type,code,title,description,prices,quantity_total,quantity_available) VALUES('anonymous_number',$1,$2,'Внутренний анонимный номер Veygram. Покупка навсегда.','{\"RUB\":100,\"XTR\":100,\"TON\":0.8}',1,1)",
-        ['anon_' + phone.slice(1), phone]);
-      await audit(tgId, 'number_added', 'product', phone);
-      return done('Номер ' + phone + ' добавлен.', 'numbers:0', 'К номерам');
+      const digits = phone.length - 4;
+      const prices = digits === 4 ? { RUB: 120, XTR: 100 } : { RUB: 80, XTR: 75 };
+      await pool.query("INSERT INTO bot_products(product_type,code,title,description,prices,quantity_total,quantity_available) VALUES('anonymous_number',$1,$2,'Внутренний анонимный номер Veygram. Покупка навсегда.',$3::jsonb,1,1)",
+        ['anon_' + phone.slice(1), phone, JSON.stringify(prices)]);
+      await audit(tgId, 'number_added', 'product', phone, { digits });
+      return done('Номер ' + phone + ' добавлен в каталог.', 'numbers:0', 'К номерам');
     }
     if (d.type === 'addstars') {
       const n = Number(text.replace(/\s/g, ''));
