@@ -34,8 +34,8 @@ assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome
 assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number button');
 assert.ok(bot.includes("text:String(linked.phone)"), 'the phone number itself must be the copy button label');
 assert.ok(!bot.includes('Скопировать номер'), 'there must be no separate copy-number button label');
-assert.ok(bot.includes('Твой номер — нажми на него, чтобы скопировать:'), 'home hint must explain one-tap number copying');
-assert.ok(bot.includes('Выбери категорию:'), 'shop landing page must stay concise');
+assert.ok(bot.includes('Твой номер — нажми на кнопку ниже, чтобы скопировать его.'), 'home hint must explain one-tap number copying');
+assert.ok(bot.includes('Выбери нужный раздел:'), 'shop landing page must stay concise');
 assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
 assert.ok(bot.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'), 'rules page must show the refund policy');
 assert.ok(bot.includes("'/bot-art/welcome.png'"), 'main menu must use first-party Veygram artwork');
@@ -44,7 +44,8 @@ assert.ok(bot.includes("'/bot-art/numbers.png'"), 'numbers must use first-party 
 assert.ok(bot.includes("'/bot-art/stars.png'"), 'Stars must use first-party Veygram artwork');
 assert.ok(bot.includes("'/bot-art/verify.png'"), 'verification must use first-party Veygram artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'), 'customer bot must not depend on third-party stock image hosts');
-assert.ok(bot.includes('ТВОЙ АККАУНТ') && bot.includes('ДОБРО ПОЖАЛОВАТЬ'), 'home screen must distinguish registered and new users');
+assert.ok(bot.includes('ТВОЙ АККАУНТ АКТИВЕН') && bot.includes('ТВОЁ ЦИФРОВОЕ ПРОСТРАНСТВО'), 'home screen must distinguish registered and new users');
+assert.ok(bot.includes('✓ Отметки профиля'), 'store categories must use a balanced two-column layout');
 assert.ok(bot.includes('🚀 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
@@ -65,7 +66,7 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
 }
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
-for (const value of ['Твой номер — нажми на него, чтобы скопировать:', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
+for (const value of ['Твой номер — нажми на кнопку ниже, чтобы скопировать его.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
   'authBotUrl', 'Выбрать бесплатный номер']) {
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }
