@@ -108,4 +108,4 @@ assert.ok(bot.includes('Выбрать бесплатный номер') || bot.
 console.log('Veygram visual storefront smoke test passed.');
 
 assert.ok(!bot.includes("Верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'the checkmark purchase button must be labelled Галочка');
-assert.ok(art.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
+assert.ok(productArt.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
