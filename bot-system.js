@@ -123,7 +123,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    try { return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup}); }
    catch (error) { console.error('Shop card media edit failed:',error.message); }
   }
-  return customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup});
+  try {
+   return await customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup});
+  } catch (error) {
+   console.error('Shop card photo delivery failed:',error.message);
+   return send(customer,chat,caption,keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
+  }
  }
  async function getCatalog() {
  const r = await pool.query(`SELECT code,title,description,price,currency,item_type,quantity_available
@@ -168,6 +173,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const menu=[
  [{text:'Магазин',callback_data:'catalog'}],
  [{text:'Промокод',callback_data:'promo'}],
+ [{text:'Правила',callback_data:'rules'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
@@ -188,6 +194,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
   [{text:'Верификация',callback_data:'shop_marks'}],
   [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'}],
+  [{text:'Правила магазина',callback_data:'rules'}],
   [{text:'‹ Главное меню',callback_data:'home'}]
   ]);
   const requireUser=async()=>{
@@ -253,6 +260,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!registered && ['catalog','shop_numbers_4','shop_numbers_7','shop_stars','shop_marks'].includes(d)) return requireUser();
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
+ if(d==='rules')return edit(customer,chat,msg.message_id,
+ '<b>📘 ПРАВИЛА VEYGRAM</b>\n\n<b>1. Цифровые товары</b>\nНомера +888 — внутренние номера Veygram. Это не SIM-карты, они не принимают SMS. После выдачи номер закрепляется за аккаунтом навсегда.\n\n<b>2. Заказ и оплата</b>\nЗаказ оформляется через продавца @'+esc(seller)+'. До оплаты уточни наличие, итоговую стоимость и способ передачи товара. Бот не принимает оплату автоматически.\n\n<b>3. Возврат</b>\nПосле подтверждения заказа и передачи цифрового товара возврат средств не предусмотрен. До оплаты обязательно проверь товар, количество и условия заказа.\n\n<b>4. Безопасность</b>\nНе передавай никому коды входа и пароли. Оплачивай только после согласования заказа с официальным продавцом.',
+ [[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  if(d==='shop_numbers_4'||d==='shop_numbers_7'){
  const digits=d==='shop_numbers_4'?4:7;
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
