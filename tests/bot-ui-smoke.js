@@ -50,7 +50,7 @@ assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-11'") && bot
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
 assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-11"),
   'first-run login artwork must also use the refreshed image URL');
-assert.ok(bot.includes("callback_data:'bproduct:'+p.code+':'+(digits||'')") && bot.includes("text:'Подробнее'"), 'product cards must open a separate details screen');
+assert.ok(bot.includes("callback_data:'bproduct:'+p.code+':'+(digits||'')") && bot.includes("const rows=r.rows.map(p=>{"), 'number choices must open the matching product details screen');
 assert.ok(bot.includes("callback_data:'bcheckout:'+p.code+':'+(digits||'')") && bot.includes("if(d.startsWith('bcheckout:'))"), 'details must lead to a distinct checkout step');
 assert.ok(bot.includes("Never fall back to editMessageCaption here"), 'failed image edits must not leave the previous section image in place');
 assert.ok(bot.includes("if(/^\\/(?:start|menu)(?:@\\w+)?(?:\\s|$)/.test(text))"), 'start and menu commands must accept bot usernames and deep-link payloads');
