@@ -182,7 +182,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>VEYGRAM</b>  ·  <b>ТВОЁ ПРОСТРАНСТВО</b> 💜\\n\\nС возвращением! Твой аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать.\\n\\nВыбирай товары в магазине или активируй промокод — всё в одном месте.'
+  ? '<b>VEYGRAM</b>  ·  <b>ТВОЁ ПРОСТРАНСТВО</b> 💜\\n\\nС возвращением! Твой аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать:\\n\\nВыбирай товары в магазине или активируй промокод — всё в одном месте.'
   : '<b>VEYGRAM</b>  ·  <b>ДОБРО ПОЖАЛОВАТЬ</b> 💜\\n\\nНачни с бесплатного номера Veygram: выбери код страны <b>+7, +1 или +380</b> в боте авторизации.\\n\\nПосле получения номера вернись сюда — откроются магазин и остальные возможности.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
