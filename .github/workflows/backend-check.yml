@@ -50,9 +50,11 @@ jobs:
             echo "Applying $migration"
             psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -f "$migration"
           done
-          test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number'")" = "50"
+          psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -c "INSERT INTO bot_products(product_type,code,title,prices,quantity_available) VALUES('anonymous_number','anon_unlimited_smoke','+8881234','{\\"RUB\\":120}',1)"
+          test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number'")" = "51"
           test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='anonymous_number' AND quantity_available IS NULL")" = "50"
           test "$(psql -h 127.0.0.1 -U postgres -d veygram_test -tAc "SELECT count(*) FROM bot_products WHERE product_type='stars'")" = "8"
+          psql -h 127.0.0.1 -U postgres -d veygram_test -c "DELETE FROM bot_products WHERE code='anon_unlimited_smoke'"
           psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -c "INSERT INTO bot_products(product_type,code,title,prices) VALUES('profile_decoration','smoke-mark','Test mark','{\"RUB\":1}')"
           psql -h 127.0.0.1 -U postgres -d veygram_test -c "DELETE FROM bot_products WHERE code='smoke-mark'"
           echo "All migrations passed; +888 supply is unlimited and mark products are supported."
