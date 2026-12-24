@@ -539,7 +539,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && url === '/api/code') {
       const p = digits((await readBody(req)).phone);
-      if (!/^(?:[17]\\d{10}|380\\d{9})$/.test(p)) {
+      if (!/^(?:[17]\d{10}|380\d{9})$/.test(p)) {
         return json(res, 400, { error: 'Введите номер, который выдал бот авторизации Veygram.' });
       }
       const botStatus = await getAuthBotStatus();
