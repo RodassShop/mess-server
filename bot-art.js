@@ -162,10 +162,6 @@ function render(kind, variant='') {
  if(variant){
   rr(b,585,392,270,42,12,[7,12,28,210]);
   text(b,label,602,405,Math.max(1,Math.min(2.4,220/Math.max(1,label.length*7))),[244,246,255,255]);
- } else if(variant){
-  const label=String(variant).toUpperCase().replace(/[^A-Z0-9+._ -]/g,'').slice(0,22);
-  rr(b,585,392,270,42,12,[7,12,28,210]);
-  text(b,label,602,405,Math.max(1,Math.min(2.4,220/Math.max(1,label.length*7))),[244,246,255,255]);
  } else text(b,'01  /  VEYGRAM',594,405,2,[197,207,229,230]);
  return png(b);
 }
