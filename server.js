@@ -22,6 +22,7 @@ pool.on('error', e => console.error('PostgreSQL pool error:', e.message));
 
 // Customer shop and login share one Telegram bot/token/webhook. Admin remains separate.
 const { createBotHandlers } = require('./bot-system');
+const botArt = require('./bot-art');
 const veygramBots = createBotHandlers(pool, {
   customerToken: VEYGRAM_BOT_TOKEN,
   adminToken: process.env.ADMIN_BOT_TOKEN,
@@ -520,6 +521,22 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (req.method === 'GET' && url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); let h; try { h = fs.readFileSync(__dirname + '/index.html'); } catch { h = PAGE; } return res.end(h); }
+
+    // Public, cacheable first-party PNG artwork used by Veygram Telegram cards.
+    const artMatch = url.match(/^\\/bot-art\\/([a-z]+)\\.png$/);
+    if (req.method === 'GET' && artMatch) {
+      try {
+        const image = botArt.getArt(artMatch[1]);
+        res.writeHead(200, {
+          'content-type': 'image/png',
+          'content-length': image.length,
+          'cache-control': 'public, max-age=86400'
+        });
+        return res.end(image);
+      } catch {
+        return json(res, 404, { error: 'Изображение не найдено.' });
+      }
+    }
 
 
     if (req.method === 'POST' && url === '/tg-admin/' + ADMIN_WEBHOOK_SECRET) {
