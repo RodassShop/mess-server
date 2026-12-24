@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-final-12';
+const ART_VERSION = '20261224-veygram-premium-13';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -172,7 +172,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const chat=msg.chat.id,tgId=String(from.id);
  const seller=settings.get('seller');
  const sellerUrl = text => 'https://t.me/'+seller+'?text='+encodeURIComponent(text);
- const sellerContactText = (productTitle, paymentMethod='(укажи удобный способ оплаты)') => 'Здравствуйте! Хочу оформить покупку в Veygram: '+productTitle+'\n\nМой Veygram username: (укажу здесь)\nМой Telegram: '+(from.username?'@'+from.username:'(username не указан)')+'\nСпособ оплаты: '+paymentMethod;
+ const sellerContactText = (productTitle, paymentMethod='(укажу способ оплаты)') => 'Здравствуйте, хочу приобрести: '+productTitle+'\n\nЮз Veygram: (укажу сам)\nЮз Telegram: '+(from.username?'@'+from.username:'(не указан)')+'\nОплата: '+paymentMethod;
  const paymentLabel = currency => currency==='RUB'?'₽':currency==='XTR'?'Telegram Stars':currency==='TON'?'TON':'(способ оплаты)';
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
@@ -182,8 +182,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>Твой Veygram 👋</b>\nНомер для входа: <code>'+esc(linked.phone)+'</code>\nКоды входа приходят в этот чат. Здесь можно выбрать товары для профиля и оформить заказ.'
-  : '<b>Добро пожаловать в Veygram</b> 👋\nНачни с бесплатного номера для входа в приложение. В магазине доступны номера +888, Veygram Stars и отметки профиля.';
+  ? '<b>Твой Veygram 👋</b>\nНомер для входа: <code>'+esc(linked.phone)+'</code>\n<i>Твой аккаунт — твоя цифровая территория.</i>\nВыбирай редкие номера +888, заказывай Veygram Stars и оформляй стиль профиля в одном месте.'
+  : '<b>Добро пожаловать в Veygram</b> 👋\nТвой цифровой профиль начинается здесь. Получи бесплатный номер для входа, а затем загляни в магазин за редкими +888, Veygram Stars и оформлением профиля.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     ...menu
@@ -195,7 +195,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=async msg=>photoCard(chat,msg,SHOP_ART.catalog,
-   '🛍 <b>Магазин Veygram</b>\n\nЗдесь собраны цифровые товары для аккаунта: выбери номер +888, пополни Veygram Stars или добавь отметку профиля. Нажми категорию — покажем доступные варианты и стоимость.',
+   '🛍 <b>VEYGRAM STORE</b>\n<i>Цифровые товары. Твой стиль. Твои правила.</i>\n\nВыбирай то, что сделает профиль заметнее: уникальный номер +888, Veygram Stars или отметки профиля. Открой категорию — покажем варианты и условия покупки.',
    [
     [{text:'Анонимные номера',callback_data:'shop_numbers'}],
     [{text:'Veygram Stars',callback_data:'shop_stars'}],
@@ -230,7 +230,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const rouletteCard=async(digits,cardMsg=msg)=>{
   const label=digits===4?'4 цифры':'7 цифр';
   return photoCard(chat,cardMsg,SHOP_ART.numbers,
-   '<b>🎰 РУЛЕТКА АНОНИМНЫХ НОМЕРОВ</b>\n\nФормат: <b>+888 · '+label+'</b>\n\nНажми «Крутить» — рулетка выберет один свободный номер. Красивые комбинации тоже могут выпасть!\n\n<code>+888  ••••</code>\n\n<i>Номер не закрепляется за тобой, пока ты не оформишь покупку.</i>',
+   '<b>+888 · РУЛЕТКА НОМЕРОВ</b>\n<i>Найди комбинацию, которая будет только твоей.</i>\n\nФормат: <b>'+label+'</b>\nДоступные номера выбираются случайно — каждый запуск даёт новый результат.\n\n<code>+888  ••••</code>\n\n<i>Пока ты не оформил заказ, номер остаётся свободным для других покупателей.</i>',
    [[{text:'🎰 Крутить',callback_data:'roulette_spin:'+digits}],
     [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}],
     [{text:'‹ В магазин',callback_data:'catalog'}]]);
@@ -244,7 +244,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const p=picked.rows[0];
   const suffix=p.title.replace(/\D/g,'').slice(3);
   const rolling=async value=>edit(customer,chat,cardMsg.message_id,
-   '<b>🎰 РУЛЕТКА НОМЕРОВ</b>\n\n<code>+888 '+value+'</code>\n\n<i>Ищем свободную комбинацию…</i>',
+   '<b>ПОДБИРАЕМ ТВОЙ НОМЕР</b>\n\n<code>+888 '+value+'</code>\n\n<i>Проверяем доступность комбинации…</i>',
    [[{text:'⏳ Крутим…',callback_data:'roulette_spin:'+digits}]]);
   for(let i=0;i<5;i++){
    const fake=String(crypto.randomInt(0,10**digits)).padStart(digits,'0');
@@ -253,7 +253,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   }
   const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k)).join(' / ');
   return edit(customer,chat,cardMsg.message_id,
-   '<b>✨ ТЕБЕ ВЫПАЛ НОМЕР!</b>\n\n<code>+888 '+suffix+'</code>\n\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\n\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
+   '<b>ТВОЯ КОМБИНАЦИЯ</b>\n\n<code>+888 '+suffix+'</code>\n\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\n\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
    [[{text:'🛒 Купить этот номер',callback_data:'bproduct:'+p.code+':'+digits}],
     [{text:'🎰 Крутить ещё',callback_data:'roulette_spin:'+digits}],
     [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}]]);
@@ -304,7 +304,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const showRequest=async r=>{
   const note=sellerContactText(r.title);
  if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
- return send(customer,chat,'<b>Заявка #'+r.id+' создана.</b>\n'+esc(r.title)+'\nК оплате: <b>'+esc(priceText(r.total,r.currency))+'</b>\n\nОстался последний шаг — согласовать оплату и получение с продавцом @'+esc(seller)+'. Бот не показывает реквизиты и не принимает оплату автоматически.',
+ return send(customer,chat,'<b>Заказ #'+r.id+' оформлен</b>\n'+esc(r.title)+'\n\n<b>К оплате: '+esc(priceText(r.total,r.currency))+'</b>\n\nОсталось согласовать оплату и получение с продавцом @'+esc(seller)+'. Оплата проходит напрямую с продавцом — бот не хранит платёжные данные.',
  [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Меню',callback_data:'home'}]]);
  };
  if(q){
@@ -368,7 +368,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!curr.length)return send(customer,chat,'Способы оплаты для этого товара пока не настроены.');
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
  rows.push([{text:'‹ Назад к товару',callback_data:'bproduct:'+p.code+':'+(Number(a[2])||'')}]);
- return send(customer,chat,'<b>Оформление покупки</b>\n'+esc(p.title)+'\n\nВыбери способ оплаты:',rows);
+ return send(customer,chat,'<b>Оформление заказа</b>\n<i>'+esc(p.title)+'</i>\n\nВыбери удобный способ оплаты. После подтверждения заявка будет передана продавцу.',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
