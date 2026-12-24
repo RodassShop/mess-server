@@ -83,7 +83,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 const SHOP_ART = {
  welcome: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200&h=675&fit=crop',
  catalog: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=675&fit=crop',
- numbers: 'https://images.unsplash.com/photo-1511702655441-7f6a3d4c6b3a?w=1200&h=675&fit=crop',
+ numbers: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=1200&h=675&fit=crop',
  stars: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&h=675&fit=crop',
  verify: 'https://images.unsplash.com/photo-1556075798-4825dfaaf498?w=1200&h=675&fit=crop',
 };
