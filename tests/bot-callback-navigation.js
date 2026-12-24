@@ -38,8 +38,8 @@ async function main() {
     });
 
     for (const [callback, expected] of [
-      ['shop_numbers_4', '+888 · 4 цифры'],
-      ['shop_numbers_7', '+888 · 7 цифр']
+      ['shop_numbers_4', 'Формат: <b>4 цифры</b>'],
+      ['shop_numbers_7', 'Формат: <b>7 цифр</b>']
     ]) {
       const before = calls.length;
       await handlers.onCustomer({
