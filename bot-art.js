@@ -5,11 +5,11 @@ const zlib = require('node:zlib');
 const W = 960, H = 540;
 const cache = new Map();
 const palettes = {
-  welcome: {a:[125,91,255],b:[76,116,255],title:'YOUR SPACE',sub:'ONE ID. MANY POSSIBILITIES',tag:'WELCOME'},
-  catalog: {a:[86,112,255],b:[42,190,190],title:'THE STORE',sub:'A CURATED VEYGRAM COLLECTION',tag:'SHOP'},
-  numbers: {a:[65,164,255],b:[108,111,255],title:'+888',sub:'A NUMBER THAT IS YOURS',tag:'COLLECTIBLE NUMBERS'},
-  stars: {a:[184,119,255],b:[255,190,112],title:'STAR POWER',sub:'ADD MORE TO YOUR VEYGRAM',tag:'VEYGRAM STARS'},
-  verify: {a:[45,202,177],b:[100,137,255],title:'STAND OUT',sub:'MAKE YOUR PROFILE DISTINCT',tag:'PROFILE MARKS'}
+  welcome: {a:[91,78,226],b:[35,174,207],title:'VEYGRAM',sub:'YOUR DIGITAL SPACE',tag:'WELCOME'},
+  catalog: {a:[54,101,224],b:[38,198,174],title:'THE STORE',sub:'DIGITAL GOODS',tag:'SHOP'},
+  numbers: {a:[31,151,226],b:[112,91,239],title:'+888',sub:'YOUR UNIQUE NUMBER',tag:'NUMBER DROP'},
+  stars: {a:[239,158,58],b:[255,211,105],title:'STARS',sub:'ADD TO YOUR ACCOUNT',tag:'VEYGRAM STARS'},
+  verify: {a:[30,190,158],b:[79,127,231],title:'PROFILE',sub:'MAKE IT YOURS',tag:'PROFILE STYLE'}
 };
 const FONT = {
  A:'01110/10001/10001/11111/10001/10001/10001',B:'11110/10001/10001/11110/10001/10001/11110',
