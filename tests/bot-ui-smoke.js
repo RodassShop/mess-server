@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const bot = fs.readFileSync(require.resolve('../bot-system'), 'utf8');
 const server = fs.readFileSync(require.resolve('../server'), 'utf8');
 const art = fs.readFileSync(require.resolve('../bot-art'), 'utf8');
+const productArt = fs.readFileSync(require.resolve('../bot-product-art'), 'utf8');
 
 const menuStart = bot.indexOf('const menu=[');
 const menuEnd = bot.indexOf('const registered=', menuStart);
