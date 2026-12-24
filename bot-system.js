@@ -228,7 +228,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
   const description=String(p.description||'Описание товара уточняется.').slice(0,420);
   const caption='<b>'+esc(p.title)+'</b>\n<i>'+category+'</i>\n\n'+esc(description)+'\n\n<b>Цена:</b> '+esc(priceLine);
-  const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code}]];
+  const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code+':'+(digits||'')}]];
   if(i===r.rows.length-1){
    if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
    if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
@@ -304,10 +304,16 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
  if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
  const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
+ const digits=Number(d.split(':')[2])||null;
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
- rows.push([{text:'‹ Назад к товарам',callback_data:'blist:'+p.product_type+':0'}]);
- const numberInfo=p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
- return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png','<b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Доступные способы оплаты</b>\nВыбери вариант ниже. Заказ подтверждается продавцом вручную.',rows);
+ const backList=p.product_type==='anonymous_number'
+  ? 'blist:anonymous_number:0'+(digits?':'+digits:'')
+  : 'blist:'+p.product_type+':0';
+ rows.push([{text:'‹ Назад к товарам',callback_data:backList}]);
+ const numberInfo=p.product_type==='anonymous_number'
+  ? '\n\nНомер закрепляется за тобой навсегда. Это не SIM-карта и не для SMS.'
+  : p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
+ return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png','<b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Выбери способ оплаты</b>\nПосле оформления продавец подтвердит оплату и выдачу.',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
