@@ -234,25 +234,21 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND "+digitFilter,[type,digits]);
   const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
   const category=type==='anonymous_number'?'Анонимные номера +888'+(digits?' · '+digits+(digits===4?' цифры':' цифр'):''):type==='profile_decoration'?'ВЕРИФИКАЦИЯ':'VEYGRAM STARS';
-  const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png');
   if(!r.rows.length){
    const caption='<b>'+category+'</b>\n\nСвободные номера закончились. Попробуй обновить список чуть позже.';
    return photoCard(chat,msg,art,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
   }
-  for(let i=0;i<r.rows.length;i++){
-   const p=r.rows[i];
+  // One catalogue card; selecting a row opens one SKU detail card.
+  const rows=r.rows.map(p=>{
    const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k));
-   const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
-   const description=String(p.description||'Описание товара уточняется.').slice(0,420);
-   const caption='<b>'+esc(p.title)+'</b>\n<i>'+category+'</i>\n\n'+esc(description)+'\n\n<b>Цена:</b> '+esc(priceLine);
-   const rows=[[{text:'Подробнее',callback_data:'bproduct:'+p.code+':'+(digits||'')}]];
-   if(i===r.rows.length-1){
-    if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
-    if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
-    rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
-   }
-   await photoCard(chat,i===0?msg:null,productArt(p),caption,rows);
-  }
+   const priceLine=prices.length?prices.join(' / '):'цена уточняется';
+   return [{text:String(p.title)+' · '+priceLine,callback_data:'bproduct:'+p.code+':'+(digits||'')}];
+  });
+  if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
+  if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие номера ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
+  rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
+  const caption='<b>'+category+'</b>\n\nВыбери один номер из списка ниже. После выбора откроется отдельная карточка с описанием и кнопкой покупки.\n\n<b>Доступно на этой странице:</b> '+r.rows.length;
+  return photoCard(chat,msg,art,caption,rows);
  };
  const checkLimit=async c=>{
  await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['bot-requests:'+linked.id]);
@@ -331,7 +327,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const numberInfo=p.product_type==='anonymous_number'
   ? '\n\nНомер закрепляется за тобой навсегда. Это не SIM-карта и не для SMS.'
   : p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
- return photoCard(chat,msg,artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png'),'<b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Выбери способ оплаты</b>\nПосле оформления продавец подтвердит оплату и выдачу.',rows);
+ return photoCard(chat,msg,artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png'),'<b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Нажми «Купить», чтобы перейти к выбору способа оплаты и оформлению заказа.</b>\nПосле оформления продавец подтвердит оплату и выдачу.',rows);
  }
  if(d.startsWith('bcheckout:')){
  const a=d.split(':'),r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[a[1]]);
