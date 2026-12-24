@@ -44,7 +44,7 @@ assert.ok(bot.includes("if(d==='rules')return photoCard(chat,msg,SHOP_ART.rules"
 assert.ok(bot.includes("if(d==='shop_numbers'||d==='anon')return photoCard"), 'numbers must open a category page before the digit choices');
 assert.ok(bot.includes("callback_data:'shop_numbers_4'") && bot.includes("callback_data:'shop_numbers_7'"), 'numbers category must offer both digit lengths');
 assert.ok(bot.includes("if(d==='shop_verify')") && bot.includes('Отметка верификации — Галочка') && bot.includes('Метка профиля SCAM') && bot.includes('Метка профиля FAKE'), 'verification must open its own category screen and use explicit product names');
-assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
+assert.ok(bot.includes("Метка SCAM · 30 ⭐ / 30 ₽") && bot.includes("Метка FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка · верификация · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
 assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-08'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
