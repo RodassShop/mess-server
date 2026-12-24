@@ -455,7 +455,7 @@ async function ensureUser(from) {
 const loginKeyboard = { keyboard: [[{ text: 'Мой номер' }, { text: 'Как войти' }]], resize_keyboard: true };
 const shown = u => `Ваш номер Veygram:\n${fmt(u.phone)}\n\nЧто делать дальше:\n1. Откройте приложение Veygram.\n2. Введите этот номер.\n3. Нажмите «Получить код».\n4. Код придёт сюда, в этот чат.\n\nЭто номер для входа в Veygram, не SIM-карта. Код никому не сообщайте.`;
 const askCountry = chat => tg('sendPhoto', { chat_id: chat,
-  photo: (PUBLIC_URL || 'https://veygram.onrender.com').replace(/\/+$/, '') + '/bot-art/welcome.jpg?v=20261224-veygram-final-08',
+  photo: (PUBLIC_URL || 'https://veygram.onrender.com').replace(/\/+$/, '') + '/bot-art/welcome.jpg?v=20261224-veygram-final-11',
   caption: '<b>Добро пожаловать в Veygram 👋</b>\n\nВыбери бесплатный номер для входа в приложение. После выбора он закрепится за твоим аккаунтом.',
   parse_mode: 'HTML',
   reply_markup: { inline_keyboard: [[{ text: '+7', callback_data: 'p:7' }, { text: '+1', callback_data: 'p:1' }, { text: '+380', callback_data: 'p:380' }]] } });
@@ -500,6 +500,14 @@ async function dispatchVeygramUpdate(up) {
     [String(from.id)]
   );
   if (linked.rowCount) return veygramBots.onCustomer(up);
+
+  // Recover routing for accounts whose phone is stored on users but whose
+  // primary user_phones index row is missing or stale.
+  const account = await pool.query(
+    'SELECT 1 FROM users WHERE id=$1 AND phone IS NOT NULL LIMIT 1',
+    [String(from.id)]
+  );
+  if (account.rowCount) return veygramBots.onCustomer(up);
 
   // New users (without a Veygram phone) stay in the free-number onboarding flow.
   return onUpdate(up);
