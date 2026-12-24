@@ -517,8 +517,18 @@ const server = http.createServer(async (req, res) => {
     if (limited(ip)) return json(res, 429, { error: 'Слишком много запросов, подождите минуту.' });
 
     if (req.method === 'POST' && url === '/api/code') {
-      const p = digits((await readBody(req)).phone), tgId = db.phones[p];
-      if (!tgId) return json(res, 404, { error: 'Номер не найден. Получите его у бота командой /start.' });
+      const p = digits((await readBody(req)).phone);
+      let tgId = db.phones[p];
+      // The bot writes both the legacy JSON state and user_phones. Recover the
+      // Telegram chat id from PostgreSQL if the in-memory map is stale after restart.
+      if (!tgId) {
+        const owner = await pool.query(
+          'SELECT user_id FROM user_phones WHERE phone=$1 ORDER BY is_primary DESC LIMIT 1',
+          [p]
+        );
+        if (owner.rowCount) tgId = String(owner.rows[0].user_id);
+      }
+      if (!tgId) return json(res, 404, { error: 'Этот номер не привязан. Откройте бота авторизации, нажмите «Старт» и получите номер заново.' });
       const old = codes.get(p);
       if (old && Date.now() - old.sent < 60000) return json(res, 429, { error: 'Код уже отправлен. Подождите минуту.' });
       // Не больше 10 кодов на номер за сутки (защита от подбора)
@@ -527,7 +537,10 @@ const server = http.createServer(async (req, res) => {
       codeRequests.set(p, [...recent, Date.now()]);
       const code = String(crypto.randomInt(0, 100000)).padStart(5, '0');
       const r = await tg('sendMessage', { chat_id: tgId, text: `Код входа: ${code}\nНикому его не сообщайте.` });
-      if (!r.ok) return json(res, 502, { error: 'Не удалось отправить код в бота. Напишите боту /start.' });
+      if (!r.ok) {
+        console.error('Login code delivery failed:', r.description || r.error_code || 'unknown Telegram API error');
+        return json(res, 502, { error: 'Telegram не доставил код: ' + (r.description || 'неизвестная ошибка бота') });
+      }
       codes.set(p, { code, exp: Date.now() + 300000, tries: 0, sent: Date.now() });
       return json(res, 200, { ok: true });
     }
