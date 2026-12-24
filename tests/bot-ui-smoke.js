@@ -25,12 +25,19 @@ assert.ok(bot.includes('async function photoCard'), 'shop must render native Tel
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
 assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace the photo card in place');
 assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome artwork');
+assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number button');
+assert.ok(bot.includes('📋 Скопировать номер'), 'copy-number button must be visible');
+assert.ok(bot.includes('Выбери категорию:'), 'shop landing page must stay concise');
+assert.ok(!bot.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
+assert.ok(bot.includes('возврат средств не предусмотрен'), 'product detail must show the no-refund policy');
+assert.ok(bot.includes('photo-1550745165-9bc0b252726f'), 'catalog must use themed digital-product artwork');
+assert.ok(bot.includes('photo-1633265486064-086b219458ec'), 'verification must use security-themed artwork');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
-assert.ok(bot.includes('не SIM-карты и они не принимают SMS'), 'anonymous +888 numbers must be described accurately');
+assert.ok(bot.includes('Не SIM-карта и не номер для приёма SMS.'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
-assert.ok(bot.includes('photo-1441986300917-64674bd600d8'), 'catalog must use store-related artwork');
-assert.ok(bot.includes('photo-1512941937669-90a1b58e7e9c'), 'number category must use phone-related artwork');
+assert.ok(bot.includes('photo-1550745165-9bc0b252726f'), 'catalog must use themed digital-product artwork');
+assert.ok(bot.includes('photo-1511702655441-7f6a3d4c6b3a'), 'number category must use phone-related artwork');
 
 for (const value of ['100 ⭐ / 120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
   '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
