@@ -37,6 +37,7 @@ jobs:
         run: |
           node --check server.js
           node --check bot-system.js
+          node --check bot-art.js
           node --check shop.js
       - name: Verify migrations on clean PostgreSQL
         env:
@@ -54,6 +55,8 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d veygram_test -v ON_ERROR_STOP=1 -c "INSERT INTO bot_products(product_type,code,title,prices) VALUES('profile_decoration','smoke-mark','Test mark','{\"RUB\":1}')"
           psql -h 127.0.0.1 -U postgres -d veygram_test -c "DELETE FROM bot_products WHERE code='smoke-mark'"
           echo "All migrations passed; +888 supply is unlimited and mark products are supported."
+      - name: Smoke test original Veygram artwork
+        run: node tests/bot-art-smoke.js
       - name: Smoke test Premium Emoji rendering
         run: node tests/premium-emoji-smoke.js
       - name: Smoke test commerce fulfillment
