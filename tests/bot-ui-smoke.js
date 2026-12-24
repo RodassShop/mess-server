@@ -21,26 +21,26 @@ assert.ok(bot.includes('copy_text:{text:String(linked.phone)}'), 'home must prov
 const storeStart = bot.indexOf('const store=async msg=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
 const store = bot.slice(storeStart, storeEnd);
-for (const value of ['＋888 · Номера', '⭐ Veygram Stars', '✦ Знаки', '✓ Верификация',
-  'shop_numbers', 'shop_stars', 'shop_marks', 'shop_verify']) {
+for (const value of ['＋888 · Номера', '⭐ Veygram Stars', '✓ Верификация',
+  'shop_numbers', 'shop_stars', 'shop_verify']) {
   assert.ok(store.includes(value), 'missing store category button: ' + value);
 }
-for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SKAM', 'mark_buy:CHECK',
-  'FAKE · 30 ⭐ / 30 ₽', 'SKAM · 30 ⭐ / 30 ₽', '100 ⭐ / 120 ₽']) {
+for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SCAM', 'mark_buy:CHECK',
+  'FAKE · 30 ⭐ / 30 ₽', 'SCAM · 30 ⭐ / 30 ₽', '100 ⭐ / 120 ₽']) {
   assert.ok(bot.includes(value), 'missing category product or purchase route: ' + value);
 }
 assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
-  store.includes("callback_data:'shop_marks'") && store.includes("callback_data:'shop_verify'"),
+  store.includes("callback_data:'shop_verify'"),
   'store must show four category navigation buttons on one visual card');
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
   'opening the store must not spam multiple category messages');
-assert.ok(bot.includes("ART_BASE_URL+'/bot-art/product/profile_decoration/marks.png'") &&
-  bot.includes("ART_BASE_URL+'/bot-art/product/profile_decoration/check.png'"),
+assert.ok(bot.includes("ART_BASE_URL+'/bot-art/product/profile_decoration/verify.png'"),
   'marks and verification category screens must have distinct artwork');
 assert.ok(bot.includes("if(d==='shop_numbers'||d==='anon')return photoCard"), 'numbers must open a category page before the digit choices');
 assert.ok(bot.includes("callback_data:'shop_numbers_4'") && bot.includes("callback_data:'shop_numbers_7'"), 'numbers category must offer both digit lengths');
 assert.ok(bot.includes("if(d==='shop_verify')"), 'verification must open its own category screen');
-assert.ok(bot.includes("if(d==='shop_marks')"), 'marks must open their own category screen');
+assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка ✓ · 100 ⭐ / 120 ₽"), 'verification must contain all three marks');
+assert.ok(!store.includes('shop_marks') && !store.includes('Знаки'), 'there must be no separate marks category');
 
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
@@ -67,7 +67,7 @@ assert.ok(productArt.includes('cache.set(key'), 'product artwork must be cached 
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
   'bot must not depend on third-party stock image hosts');
 
-for (const value of ['100 ⭐', '120 ₽', '75 ⭐', '80 ₽', 'FAKE', 'SKAM', '30 ⭐ / 30 ₽',
+for (const value of ['100 ⭐', '120 ₽', '75 ⭐', '80 ₽', 'FAKE', 'SCAM', '30 ⭐ / 30 ₽',
   'mark_buy:CHECK', 'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom']) {
   assert.ok(bot.includes(value), 'missing agreed catalog item or price: ' + value);
 }
