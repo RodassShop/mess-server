@@ -215,7 +215,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($3::int IS NULL OR length(regexp_replace(title,'\\D','','g'))-3=$3) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8,digits]);
  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($2::int IS NULL OR length(regexp_replace(title,'\\D','','g'))-3=$2)",[type,digits]);
  const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
- const category=type==='anonymous_number'?'КОЛЛЕКЦИОННЫЕ НОМЕРА +888'+(digits?' · '+digits+' ЦИФРЫ':''):type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
+ const category=type==='anonymous_number'?'Анонимные номера +888'+(digits?' · '+digits+(digits===4?' цифры':' цифр'):''):type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
   const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png';
  if(!r.rows.length){
   const caption='<b>'+category+'</b>\n\nВ этой категории пока нет доступных товаров.';
