@@ -150,7 +150,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   return r.rows[0]?.username || null;
  }
  const orderIdentity = async (user, telegramUser) => {
-  return 'Veygram username: [впиши свой Veygram username]\nTelegram username: '+(telegramUser?.username?'@'+telegramUser.username:'не указан');
+  const veygramUsername = user?.id ? await getVeygramUsername(user.id) : null;
+  const telegramUsername = telegramUser?.username ? '@'+telegramUser.username : 'не указан';
+  return 'Veygram ID: '+(user?.id ?? 'не найден')+'\nVeygram username: '+(veygramUsername ? '@'+String(veygramUsername).replace(/^@/,'') : 'не установлен')+'\nTelegram ID: '+(telegramUser?.id ?? 'не найден')+'\nTelegram username: '+telegramUsername;
  };
  async function createSupport(userId, text, msg) {
  const c = await pool.connect();
@@ -195,7 +197,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=async msg=>photoCard(chat,msg,SHOP_ART.catalog,
-   '🛍 <b>Магазин Veygram</b>\n<i>Выбери, что хочешь добавить в свой профиль.',
+   '🛍 <b>Магазин Veygram</b>\n<i>Выбери, что хочешь добавить в свой профиль.</i>',
    [
     [{text:'Анонимные номера',callback_data:'shop_numbers'}],
     [{text:'Veygram Stars',callback_data:'shop_stars'}],
@@ -273,10 +275,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='shop_numbers_4'||d==='shop_numbers_7'){
  const digits=d==='shop_numbers_4'?4:7;
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
-  const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from)+'\n';
- return photoCard(chat,msg,SHOP_ART.numbers,
- '<b>Анонимный номер +888</b>\n'+esc(label)+'\nЗакрепляется за профилем навсегда. Это не SIM-карта и не номер для получения SMS.\n\n<b>'+(digits===4?'100 ⭐ · 120 ₽':'75 ⭐ · 80 ₽')+'</b>\n<i>Наличие подтвердит продавец.</i>',
- [[{text:'Купить · связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
+  const numberPrice=digits===4?'100 Telegram Stars / 120 ₽':'75 Telegram Stars / 80 ₽';
+  const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nЦена: '+numberPrice+'\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from);
+ return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/anonymous_number/'+digits+'.png',
+ '<b>Анонимный номер +888</b>\n'+esc(label)+'\nЗакрепляется за профилем навсегда. Это внутренний номер Veygram, не SIM-карта и не номер для SMS.\n\n<b>'+(digits===4?'100 ⭐ · 120 ₽':'75 ⭐ · 80 ₽')+'</b>\n<i>Покупка оформляется вручную через продавца.</i>',
+ [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
  }
  if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
  '<b>Анонимные номера +888</b>\nВнутренний номер для профиля — навсегда. Это не SIM-карта и не номер для получения SMS.\n\nВыбери длину:',
@@ -293,7 +296,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const amount=Number(d.split(':')[1]);
  if(![1000,10000,50000].includes(amount))return store(msg);
   const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';
- return photoCard(chat,msg,SHOP_ART.stars,'<b>'+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\nЦена согласуется с продавцом перед оплатой. Заказ и выдача выполняются вручную.',
+ return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/stars/STARS_'+amount+'.png','<b>'+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\nЦена согласуется с продавцом перед оплатой. Заказ и выдача выполняются вручную.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
