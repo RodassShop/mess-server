@@ -555,7 +555,14 @@ const server = http.createServer(async (req, res) => {
          WHERE up.phone=$1 ORDER BY up.is_primary DESC, up.id DESC LIMIT 1`,
         [p]
       );
-      let tgId = owner.rowCount ? String(owner.rows[0].user_id) : db.phones[p];
+      let tgId = owner.rowCount ? String(owner.rows[0].user_id) : null;
+      if (!tgId) {
+        const mappedId = db.phones[p];
+        const mappedUser = mappedId != null ? db.users[String(mappedId)] : null;
+        if (mappedUser && digits(mappedUser.phone) === p) {
+          tgId = String(mappedUser.id ?? mappedId);
+        }
+      }
       if (!tgId) return json(res, 404, { error: 'Этот номер не привязан. Откройте бота авторизации, нажмите «Старт» и получите номер заново.' });
       if (owner.rowCount) {
         const row = owner.rows[0];
