@@ -40,8 +40,8 @@ async function verifyProductArt() {
     const png = await getProductArt(type, code);
     assert.ok(Buffer.isBuffer(png) && png.length > 10000, code + ' must render a high-resolution PNG');
     assert.deepEqual([...png.subarray(0,8)], [137,80,78,71,13,10,26,10], code + ' PNG signature');
-    assert.equal(png.readUInt32BE(16), 1200, code + ' width');
-    assert.equal(png.readUInt32BE(20), 675, code + ' height');
+    assert.equal(png.readUInt32BE(16), 1920, code + ' width');
+    assert.equal(png.readUInt32BE(20), 1080, code + ' height');
     hashes.add(crypto.createHash('sha256').update(png).digest('hex'));
     assert.equal(await getProductArt(type, code), png, code + ' should use cached artwork');
   }
