@@ -99,6 +99,9 @@ assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)"
 assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
 assert.ok(!bot.includes('LIMIT 50'), 'number catalogue must not impose a 50-item limit');
 assert.ok(bot.includes("artUrl('/bot-art/product/stars/STARS_'+amount+'.png')"), 'each Stars package must show its own quantity in the artwork');
+assert.ok(bot.includes("return photoCard(chat,null,artUrl('/bot-art/product/stars/STARS_'+amount+'.png')"),
+  'custom Stars quantities must also receive a matching product image');
+
 assert.ok(server.includes("const askCountry = chat => tg('sendPhoto'") && server.includes("callback_data: 'p:380'"), 'first launch must show a visual card with +7, +1 and +380 choices');
 assert.ok(bot.includes('Выбрать бесплатный номер') || bot.includes('Получить бесплатный номер'),
   'new users must have a registration path');
