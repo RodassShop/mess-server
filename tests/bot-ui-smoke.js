@@ -26,7 +26,7 @@ for (const value of ['Анонимные номера', 'Veygram Stars', 'Вер
   assert.ok(store.includes(value), 'missing store category button: ' + value);
 }
 for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SCAM', 'mark_buy:CHECK',
-  'FAKE · 30 ⭐ / 30 ₽', 'SCAM · 30 ⭐ / 30 ₽', '100 ⭐ / 120 ₽']) {
+  'FAKE · 30 ⭐ / 30 ₽', 'SCAM · 30 ⭐ / 30 ₽', 'Галочка · 100 ⭐ / 120 ₽']) {
   assert.ok(bot.includes(value), 'missing category product or purchase route: ' + value);
 }
 assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
@@ -45,9 +45,9 @@ assert.ok(bot.includes("if(d==='shop_verify')"), 'verification must open its own
 assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Верификация · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
-assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-02'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-03'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
-assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-02"),
+assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-03"),
   'first-run login artwork must also use the refreshed image URL');
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
@@ -106,3 +106,6 @@ assert.ok(server.includes("const askCountry = chat => tg('sendPhoto'") && server
 assert.ok(bot.includes('Выбрать бесплатный номер') || bot.includes('Получить бесплатный номер'),
   'new users must have a registration path');
 console.log('Veygram visual storefront smoke test passed.');
+
+assert.ok(!bot.includes("Верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'the checkmark purchase button must be labelled Галочка');
+assert.ok(art.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
