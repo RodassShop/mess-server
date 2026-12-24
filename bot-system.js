@@ -196,7 +196,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=async msg=>photoCard(chat,msg,SHOP_ART.catalog,
-   '🛍 <b>VEYGRAM STORE</b>\n<i>Цифровые товары. Твой стиль. Твои правила.</i>\n\nВыбирай то, что сделает профиль заметнее: уникальный номер +888, Veygram Stars или отметки профиля. Открой категорию — покажем варианты и условия покупки.',
+   '🛍 <b>МАГАЗИН VEYGRAM</b>\n<i>Выбери товар и посмотри условия до оформления.</i>\n\n<b>Анонимные номера</b> — уникальные +888 для профиля.\n<b>Veygram Stars</b> — заказ звёзд.\n<b>Отметки профиля</b> — оформление аккаунта.\n\nВыбери категорию ниже.',
    [
     [{text:'Анонимные номера',callback_data:'shop_numbers'}],
     [{text:'Veygram Stars',callback_data:'shop_stars'}],
@@ -340,7 +340,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'Метка SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
   [{text:'Метка FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
- if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Отметка верификации — Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка профиля FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка профиля SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note=sellerContactText(item.title);return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка профиля FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка профиля SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note=sellerContactText(item.title);return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('roulette_spin:')){const digits=Number(d.split(':')[1]);if(digits!==4&&digits!==7)return rouletteCard(4,msg);return spinNumber(digits,msg);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
