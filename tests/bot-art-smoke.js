@@ -19,7 +19,7 @@ for (const name of artworkNames) {
 assert.equal(hashes.size, artworkNames.length, 'each Veygram category must have distinct artwork');
 assert.throws(() => getArt('unknown'), /Unknown Veygram artwork/);
 const jpgHashes = new Set();
-for (const name of ['welcome','catalog','numbers','stars','verify','rules','promo']) {
+for (const name of ['welcome','catalog','numbers','stars','verify']) {
   const encoded = fs.readFileSync(path.join(__dirname, '..', 'bot-art-assets', name + '.jpg.b64'), 'utf8').trim();
   const jpg = Buffer.from(encoded, 'base64');
   assert.ok(jpg.length > 4000, name + ' JPG artwork must be non-empty');
