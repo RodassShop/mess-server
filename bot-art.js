@@ -147,9 +147,16 @@ function render(kind, variant='') {
   circle(b,720,270,145,[p.b[0],p.b[1],p.b[2],28],3);
   star(b,720,270,112,[255,211,143,255]);
   star(b,610,165,22,[255,255,255,235]);star(b,827,190,16,[255,255,255,230]);star(b,824,358,25,[194,167,255,255]);
+ } else if(variant==='fake'||variant==='skam'){
+  circle(b,720,266,155,[p.b[0],p.b[1],p.b[2],45],12);
+  rr(b,590,195,260,145,28,[17,23,48,255]);
+  rr(b,600,205,240,125,22,[p.a[0],p.a[1],p.a[2],210]);
+  text(b,variant.toUpperCase(),620,255,5,[255,255,255,255]);
+  circle(b,720,266,175,[p.b[0],p.b[1],p.b[2],110],3);
  } else {
   shield(b,720,266,124,[89,224,197,255]);
   circle(b,720,266,158,[p.b[0],p.b[1],p.b[2],100],2);
+  if(variant==='check')text(b,'OK',690,250,4,[255,255,255,255]);
  }
  const label=String(variant||'01 / VEYGRAM').toUpperCase().replace(/[^A-Z0-9+._ -]/g,'').slice(0,22);
  if(variant){
