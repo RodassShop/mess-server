@@ -21,7 +21,7 @@ assert.ok(bot.includes('copy_text:{text:String(linked.phone)}'), 'home must prov
 const storeStart = bot.indexOf('const store=async msg=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
 const store = bot.slice(storeStart, storeEnd);
-for (const value of ['＋888 · Номера', '⭐ Veygram Stars', '✓ Верификация',
+for (const value of ['Анонимные номера', 'Veygram Stars', 'Верификация',
   'shop_numbers', 'shop_stars', 'shop_verify']) {
   assert.ok(store.includes(value), 'missing store category button: ' + value);
 }
@@ -64,6 +64,8 @@ assert.ok(server.includes('productArtMatch') && server.includes('await productAr
 assert.ok(art.includes('function getProductArt(kind,code)'), 'legacy art renderer remains available');
 assert.ok(productArt.includes('sharp(Buffer.from(makeSvg(type, code)))'), 'product renderer must rasterize crisp SVG artwork');
 assert.ok(productArt.includes('cache.set(key'), 'product artwork must be cached by SKU');
+assert.ok(productArt.includes('THE VEYGRAM COLLECTION') && productArt.includes('linearGradient id="metal"'), 'product art must use the upgraded premium design system');
+assert.ok(productArt.includes("k === 'SCAM' || k === 'SKAM'") && productArt.includes("'SCAM'"), 'SCAM must have its own correctly spelled artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
   'bot must not depend on third-party stock image hosts');
 
