@@ -11,10 +11,9 @@ assert.ok(menuStart >= 0 && menuEnd > menuStart, 'customer menu must exist');
 const menu = bot.slice(menuStart, menuEnd);
 assert.ok(menu.includes('🛍 Магазин'));
 assert.ok(menu.includes('🛍 Магазин') && menu.includes('🎟 Промокод'), 'main menu must use clear branded action buttons');
-assert.ok(menu.includes("[{text:'🛍 Магазин',callback_data:'catalog'}]"), 'shop must be the primary full-width action');
-assert.ok(menu.includes("[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]"), 'secondary actions must share a row');
+assert.ok(menu.includes("[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}]"), 'home must have exactly the two agreed primary actions');
 assert.ok(menu.includes('Промокод'));
-assert.ok(menu.includes('Правила'));
+assert.ok(!menu.includes('Правила'), 'rules must not appear in the main menu');
 assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
 
 const storeStart = bot.indexOf('const store=msg=>');
@@ -53,7 +52,10 @@ assert.ok(bot.includes('Магазин Veygram'), 'catalog must use the branded 
 assert.ok(bot.includes('Твой профиль — твои правила.'), 'store landing card must have a clear visual subtitle');
 assert.ok(bot.includes('КОЛЛЕКЦИОННЫЙ НОМЕР +888'), 'number category must use a distinct product-card heading');
 assert.ok(bot.includes('Each product is its own Telegram photo card'), 'each catalog item must render as a separate Telegram product card');
-assert.ok(bot.includes("await photoCard(chat,i===0?msg:null,art,caption,rows)"), 'product cards must be sent individually with their own image and inline actions');
+assert.ok(bot.includes('/bot-art/product/'), 'catalog and details must use SKU-specific artwork URLs');
+assert.ok(server.includes('botArt.getProductArt'), 'server must render product-specific artwork');
+assert.ok(bot.includes("text:'Знак FAKE'") && bot.includes("text:'Галочка ✓'"), 'store must expose separate visual product entries');
+assert.ok(bot.includes("await photoCard(chat,i===0?msg:null,productArt(p),caption,rows)"), 'each SKU must use its own product-code artwork URL');
 assert.ok(bot.includes("<b>Цена:</b> '+esc(priceLine)"), 'each product card must show its own price');
 assert.ok(bot.includes("callback_data:'bproduct:'+p.code"), 'each product card must open its matching product detail');
 
