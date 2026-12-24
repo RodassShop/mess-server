@@ -22,8 +22,8 @@ for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_mar
 }
 assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы'));
 
-for (const value of ['100 ⭐ / 120 ₽', '75 ⭐ / 80 ₽', 'FAKE', 'SCAM',
-  '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SCAM',
+for (const value of ['100 ⭐ / 120 ₽', '75 ⭐ / 80 ₽', 'FAKE', 'SKAM',
+  '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
   'Стоимость пакетов пока уточняется', 'Цена:</b> уточняется у продавца',
   'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
   'Связаться с продавцом', 'Назад в магазин']) {
