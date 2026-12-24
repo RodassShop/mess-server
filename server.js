@@ -23,6 +23,7 @@ pool.on('error', e => console.error('PostgreSQL pool error:', e.message));
 // Customer shop and login share one Telegram bot/token/webhook. Admin remains separate.
 const { createBotHandlers } = require('./bot-system');
 const botArt = require('./bot-art');
+const botArtCache = new Map();
 const veygramBots = createBotHandlers(pool, {
   customerToken: VEYGRAM_BOT_TOKEN,
   adminToken: process.env.ADMIN_BOT_TOKEN,
@@ -522,19 +523,42 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); let h; try { h = fs.readFileSync(__dirname + '/index.html'); } catch { h = PAGE; } return res.end(h); }
 
-    // Public, cacheable first-party PNG artwork used by Veygram Telegram cards.
-    const artMatch = url.match(/^\/bot-art\/([a-z]+)\.png$/);
+    // Public, cacheable Veygram JPG artwork, tailored to each bot section.
+    const artMatch = url.match(/^\/bot-art\/([a-z]+)\.jpg$/);
     if (req.method === 'GET' && artMatch) {
       try {
-        const image = botArt.getArt(artMatch[1]);
+        const name = artMatch[1];
+        if (!['welcome','catalog','numbers','stars','verify'].includes(name)) {
+          return json(res, 404, { error: 'Изображение не найдено.' });
+        }
+        let image = botArtCache.get(name);
+        if (!image) {
+          const encoded = fs.readFileSync(__dirname + '/bot-art-assets/' + name + '.jpg.b64', 'utf8').trim();
+          image = Buffer.from(encoded, 'base64');
+          if (image[0] !== 0xff || image[1] !== 0xd8) throw new Error('Invalid Veygram JPG artwork');
+          botArtCache.set(name, image);
+        }
         res.writeHead(200, {
-          'content-type': 'image/png',
+          'content-type': 'image/jpeg',
           'content-length': image.length,
           'cache-control': 'public, max-age=86400'
         });
         return res.end(image);
-      } catch {
+      } catch (error) {
+        console.error('Veygram artwork unavailable:', error.message);
         return json(res, 404, { error: 'Изображение не найдено.' });
+      }
+    }
+
+    // Legacy PNG route remains available for cached links from older bot versions.
+    const legacyArtMatch = url.match(/^\/bot-art\/([a-z]+)\.png$/);
+    if (req.method === 'GET' && legacyArtMatch) {
+      try {
+        const image = botArt.getArt(legacyArtMatch[1]);
+        res.writeHead(200, {'content-type':'image/png','content-length':image.length,'cache-control':'public, max-age=86400'});
+        return res.end(image);
+      } catch {
+        return json(res, 404, {error:'Изображение не найдено.'});
       }
     }
 
