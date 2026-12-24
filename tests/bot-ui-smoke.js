@@ -75,6 +75,8 @@ assert.ok(productArt.includes("numberValue = numberMatch ? '+' + numberMatch[1] 
   'anonymous-number artwork must display the actual purchased number, not a generic cover');
 assert.ok(bot.includes("callback_data:'bproduct:'+p.code+':'+(digits||'')"),
   'opening a number product must preserve the selected 4/7-digit category');
+assert.ok(bot.includes("const productParts=d.split(':')") && bot.includes("[productParts[1]]"),
+  'product detail callback must extract the SKU separately from the digit-filter context');
 assert.ok(bot.includes("const backList=p.product_type==='anonymous_number'"),
   'returning from a number detail must go back to the same digit category');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
