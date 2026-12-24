@@ -103,7 +103,9 @@ assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='
 assert.ok(bot.includes("from.username?'@'+from.username:'(username не указан)'") && bot.includes("sellerContactText(r.title)") && bot.includes("paymentMethod='(укажи удобный способ оплаты)'"), 'seller contact text must insert Telegram username and leave payment method for the buyer');
 assert.ok(!bot.includes('orderIdentity') && !bot.includes('getVeygramUsername'), 'seller message must not replace the buyer-entered Veygram username with database identity fields');
 assert.ok(bot.includes("artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png')"), 'each selected number detail must use its own matching artwork');
-assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)") && bot.includes('ensureNumberStock=async digits') && bot.includes('crypto.randomInt(0,10**digits)'), 'number pages must load/generate live inventory by selected length');
+assert.ok(bot.includes("rouletteCard(d==='shop_numbers_4'?4:7,msg)") && bot.includes('ensureNumberStock=async digits') && bot.includes('crypto.randomInt(0,10**digits)'), '4- and 7-digit choices must open the live roulette picker');
+assert.ok(bot.includes("if(d.startsWith('roulette_spin:'))") && bot.includes('ORDER BY random() LIMIT 1') && bot.includes('Крутить ещё') && bot.includes('Купить этот номер'), 'roulette must animate, select one real available SKU, and offer purchase');
+assert.ok(bot.includes('setTimeout(resolve,130+i*35)') && bot.includes("callback_data:'bproduct:'+p.code+':'+digits"), 'roulette animation must finish on the selected SKU detail flow');
 assert.ok(bot.includes("length(regexp_replace(title,'[^0-9]','','g'))=3+$2") && bot.includes("length(regexp_replace(title,'[^0-9]','','g'))=3+$1"), 'four- and seven-digit number filters must use the exact suffix length');
 assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
 assert.ok(!bot.includes('LIMIT 50'), 'number catalogue must not impose a 50-item limit');
@@ -118,3 +120,4 @@ console.log('Veygram visual storefront smoke test passed.');
 
 assert.ok(!bot.includes("Верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · верификация · 100 ⭐ / 120 ₽"), 'the checkmark purchase button must be labelled Галочка');
 assert.ok(productArt.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
+assert.ok(productArt.includes('x="68" y="218" width="142" height="230"') && productArt.includes('stroke-dasharray="3 18"') && productArt.includes('EXCLUSIVE')===false, 'product artwork must include richer side panels, orbit rings and decorative highlights');
