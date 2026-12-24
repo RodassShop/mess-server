@@ -6,6 +6,7 @@ on:
       - main
       - veygram-backend-integration
       - finish-veygram-bot-end-to-end
+      - veygram-premium-bot-redesign
   pull_request:
     branches:
       - main
