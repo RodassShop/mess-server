@@ -32,12 +32,13 @@ jobs:
         with:
           node-version: 20
       - name: Install backend dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         run: |
           node --check server.js
           node --check bot-system.js
           node --check bot-art.js
+          node --check bot-product-art.js
           node --check shop.js
       - name: Verify migrations on clean PostgreSQL
         env:

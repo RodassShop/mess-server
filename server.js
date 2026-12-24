@@ -23,6 +23,7 @@ pool.on('error', e => console.error('PostgreSQL pool error:', e.message));
 // Customer shop and login share one Telegram bot/token/webhook. Admin remains separate.
 const { createBotHandlers } = require('./bot-system');
 const botArt = require('./bot-art');
+const productArt = require('./bot-product-art');
 const botArtCache = new Map();
 const veygramBots = createBotHandlers(pool, {
   customerToken: VEYGRAM_BOT_TOKEN,
@@ -556,7 +557,7 @@ const server = http.createServer(async (req, res) => {
     const productArtMatch = url.match(/^\/bot-art\/product\/(anonymous_number|profile_decoration|stars)\/([a-zA-Z0-9_-]+)\.png$/);
     if (req.method === 'GET' && productArtMatch) {
       try {
-        const image = botArt.getProductArt(productArtMatch[1], productArtMatch[2]);
+        const image = await productArt.getProductArt(productArtMatch[1], productArtMatch[2]);
         res.writeHead(200, {'content-type':'image/png','content-length':image.length,'cache-control':'public, max-age=86400'});
         return res.end(image);
       } catch (error) {

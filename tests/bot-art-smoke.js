@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { getArt, artworkNames } = require('../bot-art');
+const { getProductArt } = require('../bot-product-art');
 assert.deepEqual([...artworkNames].sort(), ['catalog','numbers','stars','verify','welcome']);
 const hashes = new Set();
 for (const name of artworkNames) {
@@ -28,4 +29,24 @@ for (const name of ['welcome','catalog','numbers','stars','verify']) {
   jpgHashes.add(crypto.createHash('sha256').update(jpg).digest('hex'));
 }
 assert.equal(jpgHashes.size, 5, 'each Veygram section must have its own artwork');
-console.log('Veygram first-party PNG/JPG artwork smoke test passed.');
+async function verifyProductArt() {
+  const cases = [
+    ['anonymous_number','NUMBER_4'], ['anonymous_number','NUMBER_7'],
+    ['profile_decoration','FAKE'], ['profile_decoration','SKAM'],
+    ['profile_decoration','CHECK'], ['stars','STARS_1000']
+  ];
+  const hashes = new Set();
+  for (const [type, code] of cases) {
+    const png = await getProductArt(type, code);
+    assert.ok(Buffer.isBuffer(png) && png.length > 10000, code + ' must render a high-resolution PNG');
+    assert.deepEqual([...png.subarray(0,8)], [137,80,78,71,13,10,26,10], code + ' PNG signature');
+    assert.equal(png.readUInt32BE(16), 1200, code + ' width');
+    assert.equal(png.readUInt32BE(20), 675, code + ' height');
+    hashes.add(crypto.createHash('sha256').update(png).digest('hex'));
+    assert.equal(await getProductArt(type, code), png, code + ' should use cached artwork');
+  }
+  assert.equal(hashes.size, cases.length, 'each product must have distinct artwork');
+  await assert.rejects(() => getProductArt('unknown','bad'), /Unknown Veygram product artwork/);
+}
+verifyProductArt().then(() => console.log('Veygram first-party PNG/JPG and vector product artwork smoke tests passed.'))
+  .catch(error => { console.error(error); process.exitCode = 1; });
