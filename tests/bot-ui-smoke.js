@@ -57,7 +57,7 @@ assert.ok(bot.includes("if(/^\\/(?:start|menu)(?:@\\w+)?(?:\\s|$)/.test(text))")
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
 assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace photo cards in place');
-assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit captions');
+assert.ok(!bot.includes("customer('editMessageCaption'"), 'failed photo edits must replace the card instead of keeping a stale image');
 assert.ok(!bot.includes('copy_text:') && !bot.includes('Скопировать номер'), 'registered home must not provide a copy-number button');
 assert.ok(bot.includes("esc(linked.phone)"), 'registered home must show the actual number');
 assert.ok(bot.includes("const productArt=p=>artUrl('/bot-art/product/'+type+'/"),
