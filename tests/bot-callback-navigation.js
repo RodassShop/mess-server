@@ -76,7 +76,7 @@ async function main() {
     const promo = calls.slice(beforePromo).find(x => x.method === 'editMessageMedia');
     assert.ok(promo, 'promo button must edit the active photo card');
     assert.ok(promo.body.media.media.includes('/bot-art/promo.jpg'));
-    assert.ok(promo.body.media.caption.includes('Активация промокода'));
+    assert.ok(promo.body.media.caption.includes('Отправь код одним сообщением'));
     console.log('Veygram Bot callback navigation and rules tests passed.');
   } finally {
     global.fetch = originalFetch;
