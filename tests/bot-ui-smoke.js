@@ -67,7 +67,7 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
 }
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
-for (const value of ['Твой номер — нажми на кнопку ниже, чтобы скопировать его.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
+for (const value of ['Нажми «Скопировать номер», чтобы вставить его в приложение.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
   'authBotUrl', 'Выбрать бесплатный номер']) {
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }
