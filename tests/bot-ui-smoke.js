@@ -22,11 +22,11 @@ for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_mar
 }
 assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы'));
 
-for (const value of ['100 ⭐ / 120 ₽', '75 ⭐ / 80 ₽', 'FAKE', 'SKAM',
+for (const value of ['100 ⭐ / 120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
   '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
-  'Стоимость пакетов пока уточняется', 'Цена:</b> уточняется у продавца',
+  'Стоимость и способ оплаты уточняются у продавца', 'Цена:</b> уточняется у продавца',
   'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
-  'Связаться с продавцом', 'Назад в магазин']) {
+  'Связаться с продавцом', '‹ Все категории']) {
   assert.ok(bot.includes(value), 'missing product/catalog content: ' + value);
 }
 assert.ok(bot.includes('бесплатный номер для входа: +7, +1 или +380'));
