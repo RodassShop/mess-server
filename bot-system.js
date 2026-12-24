@@ -227,6 +227,38 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    if(added.rowCount)available++;
   }
  };
+ const rouletteCard=async(digits,cardMsg=msg)=>{
+  const label=digits===4?'4 цифры':'7 цифр';
+  return photoCard(chat,cardMsg,SHOP_ART.numbers,
+   '<b>🎰 РУЛЕТКА АНОНИМНЫХ НОМЕРОВ</b>\\n\\nФормат: <b>+888 · '+label+'</b>\\n\\nНажми «Крутить» — рулетка выберет один свободный номер. Красивые комбинации тоже могут выпасть!\\n\\n<code>+888  ••••</code>\\n\\n<i>Номер не закрепляется за тобой, пока ты не оформишь покупку.</i>',
+   [[{text:'🎰 Крутить',callback_data:'roulette_spin:'+digits}],
+    [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}],
+    [{text:'‹ В магазин',callback_data:'catalog'}]]);
+ };
+ const spinNumber=async(digits,cardMsg)=>{
+  await ensureNumberStock(digits);
+  const picked=await pool.query(
+   "SELECT code,title,prices FROM bot_products WHERE product_type='anonymous_number' AND active=TRUE AND (quantity_available IS NULL OR quantity_available>0) AND regexp_replace(title,'[^0-9]','','g') LIKE '888%' AND length(regexp_replace(title,'[^0-9]','','g'))=3+$1 ORDER BY random() LIMIT 1",
+   [digits]);
+  if(!picked.rowCount)return edit(customer,chat,cardMsg.message_id,'Свободные номера временно закончились. Попробуй ещё раз позже.',[[{text:'‹ Назад',callback_data:'shop_numbers'}]]);
+  const p=picked.rows[0];
+  const suffix=p.title.replace(/\\D/g,'').slice(3);
+  const rolling=async value=>edit(customer,chat,cardMsg.message_id,
+   '<b>🎰 РУЛЕТКА НОМЕРОВ</b>\\n\\n<code>+888 '+value+'</code>\\n\\n<i>Ищем свободную комбинацию…</i>',
+   [[{text:'⏳ Крутим…',callback_data:'roulette_spin:'+digits}]]);
+  for(let i=0;i<5;i++){
+   const fake=String(crypto.randomInt(0,10**digits)).padStart(digits,'0');
+   await rolling(fake);
+   await new Promise(resolve=>setTimeout(resolve,130+i*35));
+  }
+  const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k)).join(' / ');
+  return edit(customer,chat,cardMsg.message_id,
+   '<b>✨ ТЕБЕ ВЫПАЛ НОМЕР!</b>\\n\\n<code>+888 '+suffix+'</code>\\n\\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\\n\\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
+   [[{text:'🛒 Купить этот номер',callback_data:'bproduct:'+p.code+':'+digits}],
+    [{text:'🎰 Крутить ещё',callback_data:'roulette_spin:'+digits}],
+    [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}]]);
+ };
+ const products=
  const products=async(type,page=0,digits=null)=>{
   if(type==='anonymous_number'&&(digits===4||digits===7))await ensureNumberStock(digits);
   const digitFilter="($2::int IS NULL OR (regexp_replace(title,'[^0-9]','','g') LIKE '888%' AND length(regexp_replace(title,'[^0-9]','','g'))=3+$2))";
@@ -285,7 +317,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='rules')return photoCard(chat,msg,SHOP_ART.rules,
  '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Главное о номерах, заказах и безопасности</i>\n\n<b>1. Бесплатный номер</b>\nПри первом запуске выбери +7, +1 или +380. Номер закрепляется за аккаунтом и показывается на главной. Это номер Veygram, не SIM-карта.\n\n<b>2. Номера +888</b>\nЭто внутренние номера для профиля. Они не принимают SMS и не подходят для входа. Наличие и условия продавец подтвердит до оплаты.\n\n<b>3. Заказы и оплата</b>\nОформление проходит через @'+esc(seller)+'. Перед оплатой уточни товар, цену и способ получения. Бот не принимает оплату автоматически.\n\n<b>4. Цифровые товары</b>\nПроверь характеристики до оплаты. После передачи цифрового товара возврат может быть ограничен применимыми правилами и законом.\n\n<b>5. Безопасность</b>\nНикому не сообщай код входа и пароль. Администратор Veygram никогда не просит код подтверждения.',
  [[{text:'‹ Назад',callback_data:'home'}],[{text:'Открыть магазин',callback_data:'catalog'}]]);
- if(d==='shop_numbers_4'||d==='shop_numbers_7')return products('anonymous_number',0,d==='shop_numbers_4'?4:7);
+ if(d==='shop_numbers_4'||d==='shop_numbers_7')return rouletteCard(d==='shop_numbers_4'?4:7,msg);
  if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
  '<b>Анонимные номера +888</b>\nУникальный внутренний номер для профиля Veygram. Закрепляется за тобой навсегда, не является SIM-картой и не принимает SMS.\n\nВыбери количество цифр после +888:',
  [[{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
@@ -312,6 +344,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'Метка FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
  if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Отметка верификации — Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка профиля FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка профиля SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note=sellerContactText(item.title);return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('roulette_spin:')){const digits=Number(d.split(':')[1]);if(digits!==4&&digits!==7)return rouletteCard(4,msg);return spinNumber(digits,msg);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
  const productParts=d.split(':');
