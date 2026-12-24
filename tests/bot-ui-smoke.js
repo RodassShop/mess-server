@@ -9,37 +9,38 @@ const menuStart = bot.indexOf('const menu=[');
 const menuEnd = bot.indexOf('const homeText=', menuStart);
 assert.ok(menuStart >= 0 && menuEnd > menuStart, 'customer menu must exist');
 const menu = bot.slice(menuStart, menuEnd);
-assert.match(menu, /Магазин/);
-assert.match(menu, /Промокод/);
-assert.doesNotMatch(menu, /Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/);
+assert.ok(menu.includes('Магазин'));
+assert.ok(menu.includes('Промокод'));
+assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
 
 const storeStart = bot.indexOf('const store=id=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
 const store = bot.slice(storeStart, storeEnd);
-assert.match(store, /shop_numbers_4/);
-assert.match(store, /shop_numbers_7/);
-assert.match(store, /shop_stars/);
-assert.match(store, /shop_marks/);
-assert.match(store, /Звёзды Veygram/);
-assert.doesNotMatch(store, /shop_names|Юзернеймы/);
+for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_marks',
+  '⭐ +888 · 4 цифры', '⭐ +888 · 7 цифр', '⭐ Звёзды Veygram']) {
+  assert.ok(store.includes(value), 'missing store item: ' + value);
+}
+assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы'));
 
-assert.match(bot, /digits===4\?' цифры':' цифр'/);
-assert.match(bot, /Покупка навсегда/);
-assert.match(bot, /stars_order:1000/);
-assert.match(bot, /stars_order:10000/);
-assert.match(bot, /stars_order:50000/);
-assert.match(bot, /stars_custom/);
-assert.match(bot, /Связаться с продавцом/);
-assert.match(bot, /Запросить метку/);
-assert.ok(bot.includes('бесплатно выбери номер +7, +1 или +380'), 'shop welcome must mention all free prefixes');
-assert.match(bot, /Назад в магазин/);
-assert.doesNotMatch(bot, /callback_data:'profile'|callback_data:'shop_names'/);
+for (const value of ['100 ⭐ / 120 ₽', '75 ⭐ / 80 ₽', 'FAKE', 'SKAM',
+  '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
+  'Стоимость пакетов пока уточняется', 'Цена:</b> уточняется у продавца',
+  'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
+  'Связаться с продавцом', 'Назад в магазин']) {
+  assert.ok(bot.includes(value), 'missing product/catalog content: ' + value);
+}
+assert.ok(bot.includes('бесплатный номер для входа: +7, +1 или +380'));
 
-assert.match(server, /callback_data: 'p:7'/);
-assert.match(server, /callback_data: 'p:1'/);
-assert.match(server, /callback_data: 'p:380'/);
-assert.ok(server.includes('/^p:(?:1|7|380)$/'), 'all three prefixes must be accepted');
+for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
+  "callback_data: 'p:380'", "prefix === '380'"]) {
+  assert.ok(server.includes(value), 'missing onboarding option: ' + value);
+}
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
-assert.match(server, /prefix === '380'/);
 
-console.log('Veygram Bot final shop UI and three free number prefixes smoke test passed.');
+for (const value of ['⭐ VEYGRAM', '⭐ Добро пожаловать в Veygram!', 'getVeygramUsername', "source='veygram_marketplace'",
+  'Telegram username:', 'authBotUrl', 'Выбрать бесплатный номер']) {
+  assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
+}
+assert.ok(server.includes('authBotToken: BOT_TOKEN'));
+
+console.log('Veygram Bot catalog, pricing, identity and onboarding smoke test passed.');

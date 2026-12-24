@@ -25,6 +25,7 @@ const veygramBots = createBotHandlers(pool, {
   adminToken: process.env.ADMIN_BOT_TOKEN,
   adminId: process.env.ADMIN_ID,
   adminPhone: String(process.env.ADMIN_PHONE || '').replace(/\D/g, ''),
+  authBotToken: BOT_TOKEN,
   tgApi: TG_API,
   grantPremium: async (userId, days) => {
     const user = db.users[String(userId)];
