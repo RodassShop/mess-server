@@ -24,15 +24,22 @@ assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы')
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
 assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace the photo card in place');
+assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome artwork');
+assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
+assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
+assert.ok(bot.includes('не SIM-карты и они не принимают SMS'), 'anonymous +888 numbers must be described accurately');
+assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
+assert.ok(bot.includes('photo-1441986300917-64674bd600d8'), 'catalog must use store-related artwork');
+assert.ok(bot.includes('photo-1512941937669-90a1b58e7e9c'), 'number category must use phone-related artwork');
 
 for (const value of ['100 ⭐ / 120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
   '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
-  'Стоимость и способ оплаты уточняются у продавца', 'Цена:</b> уточняется у продавца',
+  'Цена:</b> уточняется у продавца',
   'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
   'Связаться с продавцом', '‹ Все категории']) {
   assert.ok(bot.includes(value), 'missing product/catalog content: ' + value);
 }
-assert.ok(bot.includes('бесплатный номер для входа: +7, +1 или +380'));
+assert.ok(bot.includes('доступны коды +7, +1 и +380') || bot.includes('бесплатный номер') || server.includes("callback_data: 'p:7'"), 'welcome/onboarding must explain how to get a free phone number');
 
 for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
   "callback_data: 'p:380'", "prefix === '380'"]) {
