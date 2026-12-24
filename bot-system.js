@@ -182,8 +182,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>Veygram · твой аккаунт</b> 👋\nТвой бесплатный номер уже закреплён за аккаунтом.\n\n📱 <b>Твой номер для входа</b>\n<code>'+esc(linked.phone)+'</code>\n\nКод подтверждения придёт сюда. Используй этот номер в приложении Veygram.'
-  : '<b>Добро пожаловать в Veygram</b> 👋\nТвой аккаунт начинается с бесплатного номера. Получи его в боте авторизации, войди в приложение — и возвращайся сюда за коллекционными предметами и оформлением профиля.\n\nДоступны коды <b>+7, +1 и +380</b>.';
+  ? '<b>Твой Veygram 👋</b>\nНомер для входа: <code>'+esc(linked.phone)+'</code>\nКод подтверждения придёт сюда.'
+  : '<b>Добро пожаловать в Veygram</b> 👋\nВыбери бесплатный номер для входа в приложение. После регистрации здесь появится твой номер.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     ...menu
