@@ -34,7 +34,7 @@ assert.ok(!bot.includes('Скопировать номер'), 'there must be no 
 assert.ok(bot.includes('Твой номер — нажми на него, чтобы скопировать:'), 'home hint must explain one-tap number copying');
 assert.ok(bot.includes('Выбери категорию:'), 'shop landing page must stay concise');
 assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
-assert.ok(bot.includes('возврат средств не предусмотрен'), 'rules page must show the refund policy');
+assert.ok(bot.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'), 'rules page must show the refund policy');
 assert.ok(bot.includes('https://images.unsplash.com/photo-1557683316-973673baf926'), 'main menu must use refreshed Veygram artwork');
 assert.ok(bot.includes('https://html.kodesolution.com/2026/saasflow-html/images/background/progress5-bg1.jpg'), 'catalog must use refreshed artwork');
 assert.ok(bot.includes('https://images.unsplash.com/photo-1516321318423-f06f85e504b3'), 'number category must use refreshed artwork');
