@@ -17,6 +17,12 @@ async function main() {
       if (/SELECT id,name,username,phone FROM users/.test(sql)) {
         return { rowCount: 1, rows: [{ id: '42', name: 'Test', username: 'test', phone: '+79990000000' }] };
       }
+      if (/SELECT count\\(\\*\\)::int n FROM bot_products/.test(sql)) {
+        return { rowCount: 1, rows: [{ n: 8 }] };
+      }
+      if (/SELECT code,title,description,prices,quantity_available FROM bot_products/.test(sql)) {
+        return { rowCount: 1, rows: [{ code: 'anon_8881234', title: '+8881234', description: 'Внутренний номер Veygram.', prices: { RUB: 120 }, quantity_available: 1 }] };
+      }
       return { rowCount: 0, rows: [] };
     },
     connect: async () => { throw new Error('Unexpected database connection'); }
@@ -58,10 +64,18 @@ async function main() {
         message: { message_id: 100, chat: { id: 42 }, photo: [{ file_id: 'photo-id' }] }
       }
     });
-    const rules = calls.slice(beforeRules).find(x => x.method === 'editMessageText');
-    assert.ok(rules, 'rules button must edit the active message');
-    assert.ok(rules.body.text.includes('ПРАВИЛА VEYGRAM'));
-    assert.ok(rules.body.text.includes('возврат может быть ограничен применимыми правилами и законом'));
+    const rules = calls.slice(beforeRules).find(x => x.method === 'editMessageMedia');
+    assert.ok(rules, 'rules button must edit the active photo card');
+    assert.ok(rules.body.media.media.includes('/bot-art/rules.jpg'));
+    assert.ok(rules.body.media.caption.includes('ПРАВИЛА VEYGRAM'));
+    assert.ok(rules.body.media.caption.includes('возврат может быть ограничен применимыми правилами и законом'));
+
+    const beforePromo = calls.length;
+    await handlers.onCustomer({ callback_query: { id: 'callback-promo', data: 'promo', from: { id: 42, username: 'test' }, message: { message_id: 100, chat: { id: 42 }, photo: [{ file_id: 'photo-id' }] } } });
+    const promo = calls.slice(beforePromo).find(x => x.method === 'editMessageMedia');
+    assert.ok(promo, 'promo button must edit the active photo card');
+    assert.ok(promo.body.media.media.includes('/bot-art/promo.jpg'));
+    assert.ok(promo.body.media.caption.includes('Активация промокода'));
     console.log('Veygram Bot callback navigation and rules tests passed.');
   } finally {
     global.fetch = originalFetch;
