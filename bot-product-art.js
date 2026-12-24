@@ -5,7 +5,7 @@ const esc = value => String(value ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','
 
 function makeSvg(type, code) {
   const k = String(code || '').toUpperCase();
-  const isCheck = k === 'CHECK' || k.includes('VERIFY');
+  const isCheck = k === 'CHECK' || k === 'VERIFY';
   const isFake = k === 'FAKE';
   const isScam = k === 'SCAM' || k === 'SKAM';
   const isNumber = type === 'anonymous_number';
