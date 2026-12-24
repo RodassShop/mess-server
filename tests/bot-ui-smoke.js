@@ -34,7 +34,7 @@ assert.ok(bot.includes('photo-1550745165-9bc0b252726f'), 'catalog must use theme
 assert.ok(bot.includes('photo-1633265486064-086b219458ec'), 'verification must use security-themed artwork');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
-assert.ok(bot.includes('не SIM-карты и они не принимают SMS'), 'anonymous +888 numbers must be described accurately');
+assert.ok(bot.includes('Не SIM-карта и не номер для приёма SMS.'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 assert.ok(bot.includes('photo-1441986300917-64674bd600d8'), 'catalog must use store-related artwork');
 assert.ok(bot.includes('photo-1512941937669-90a1b58e7e9c'), 'number category must use phone-related artwork');
