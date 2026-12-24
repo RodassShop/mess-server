@@ -67,7 +67,7 @@ assert.ok(server.includes('productArtMatch') && server.includes('await productAr
 assert.ok(art.includes('function getProductArt(kind,code)'), 'legacy art renderer remains available');
 assert.ok(productArt.includes('sharp(Buffer.from(makeSvg(type, code)))'), 'product renderer must rasterize crisp SVG artwork');
 assert.ok(productArt.includes('cache.set(key') && productArt.includes('async function getCoverArt'), 'product and cover artwork must be cached and available');
-assert.ok(productArt.includes('THE VEYGRAM COLLECTION') && productArt.includes('linearGradient id="metal"'), 'product art must use the upgraded premium design system');
+assert.ok(productArt.includes('ЦИФРОВЫЕ ТОВАРЫ VEYGRAM') && productArt.includes('linearGradient id="metal"'), 'product art must use the Russian Veygram design system');
 assert.ok(productArt.includes("k === 'SCAM' || k === 'SKAM'") && productArt.includes("'SCAM'"), 'SCAM must have its own correctly spelled artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
   'bot must not depend on third-party stock image hosts');
@@ -78,6 +78,11 @@ for (const value of ['100 ⭐', '120 ₽', '75 ⭐', '80 ₽', 'FAKE', 'SCAM', '
 }
 assert.ok(bot.includes('не SIM-карта и не номер для получения SMS'),
   '+888 must be described as internal Veygram numbers, not SIMs');
+assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller checkout must not contain a username placeholder');
+assert.ok(bot.includes('getVeygramUsername(user.id)') && bot.includes('Veygram ID:') && bot.includes('Telegram ID:') && bot.includes('Telegram username:'), 'seller message must separate Veygram identity from Telegram identity');
+assert.ok(bot.includes("'/bot-art/product/anonymous_number/'+digits+'.png'"), 'four- and seven-digit numbers must use their matching product artwork');
+assert.ok(bot.includes("'/bot-art/product/stars/STARS_'+amount+'.png'"), 'each Stars package must show its own quantity in the artwork');
+assert.ok(server.includes("const askCountry = chat => tg('sendPhoto'") && server.includes("callback_data: 'p:380'"), 'first launch must show a visual card with +7, +1 and +380 choices');
 assert.ok(bot.includes('Выбрать бесплатный номер') || bot.includes('Получить бесплатный номер'),
   'new users must have a registration path');
 console.log('Veygram visual storefront smoke test passed.');
