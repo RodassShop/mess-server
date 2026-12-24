@@ -61,7 +61,7 @@ async function main() {
     const rules = calls.slice(beforeRules).find(x => x.method === 'editMessageText');
     assert.ok(rules, 'rules button must open a rules page');
     assert.ok(rules.body.text.includes('ПРАВИЛА VEYGRAM'));
-    assert.ok(rules.body.text.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'));
+    assert.ok(rules.body.text.includes('После подтверждённой передачи цифрового товара возврат может быть невозможен'));
     console.log('Veygram Bot callback navigation and rules tests passed.');
   } finally {
     global.fetch = originalFetch;
