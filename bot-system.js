@@ -147,8 +147,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
- ? '<b>⭐ VEYGRAM</b>\n'+esc(settings.get('welcome'))+'\n\nВыбери нужный раздел.'
- : '<b>⭐ Добро пожаловать в Veygram!</b>\nПеред началом выбери бесплатный номер для входа: +7, +1 или +380. После выбора вернись сюда — магазин будет привязан к твоему Veygram ID.';
+ ? '<b>VEYGRAM</b>\\n'+esc(settings.get('welcome'))+'\\n\\nТвой номер: <b>'+esc(linked.phone)+'</b>\\nВыбери нужный раздел.'
+ : '<b>Добро пожаловать в Veygram!</b>\\nПеред началом выбери бесплатный номер для входа: +7, +1 или +380.';
  const home=async id=>{
   if(registered) return id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
   const auth=await authBotUrl();
@@ -156,7 +156,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   return id?edit(customer,chat,id,homeText,rows):send(customer,chat,homeText,rows);
  };
  const store=id=>edit(customer,chat,id,
- '<b>⭐ Магазин Veygram</b>\nВыбери категорию:',[
+ '<b>Магазин Veygram</b>\\nВыбери категорию:',[
  [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
  [{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
  [{text:'Верификация',callback_data:'shop_marks'}],
