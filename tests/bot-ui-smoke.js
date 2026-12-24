@@ -32,7 +32,7 @@ for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SCAM', 'mark_b
 assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
   store.includes("callback_data:'shop_verify'"),
   'store must show three category navigation buttons on one visual card');
-assert.ok(store.includes('Здесь собраны цифровые товары для аккаунта') && store.includes('покажем доступные варианты и стоимость'), 'store copy must explain what the categories contain without filler');
+assert.ok(store.includes('VEYGRAM STORE') && store.includes('Цифровые товары. Твой стиль. Твои правила.') && store.includes('уникальный номер +888, Veygram Stars или отметки профиля'), 'store copy must explain what the categories contain without filler');
 assert.ok(!/text:'[^']*[✓✦👑⭐+]/.test(store), 'category labels must not have decorative symbols');
 
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
@@ -46,7 +46,7 @@ assert.ok(bot.includes("if(d==='shop_verify')") && bot.includes('Отметка 
 assert.ok(bot.includes("Метка SCAM · 30 ⭐ / 30 ₽") && bot.includes("Метка FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
-assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-12'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-premium-13'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
 assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-12"),
   'first-run login artwork must also use the refreshed image URL');
@@ -99,8 +99,8 @@ for (const value of ['FAKE', 'SCAM', '30 ⭐ / 30 ₽',
 assert.ok(bot.includes('не является SIM-картой и не принимает SMS'),
   '+888 must be described as internal Veygram numbers, not SIMs');
 assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller checkout must not contain a username placeholder');
-assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='(укажи удобный способ оплаты)')") && bot.includes("Мой Veygram username: (укажу здесь)\\nМой Telegram:") && bot.includes("Способ оплаты: '+paymentMethod"), 'seller contact text must use the requested buyer-fillable Veygram username and payment fields');
-assert.ok(bot.includes("from.username?'@'+from.username:'(username не указан)'") && bot.includes("sellerContactText(r.title)") && bot.includes("paymentMethod='(укажи удобный способ оплаты)'"), 'seller contact text must insert Telegram username and leave payment method for the buyer');
+assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='(укажу способ оплаты)')") && bot.includes("Юз Veygram: (укажу сам)\\nЮз Telegram: ") && bot.includes("\\nОплата: '+paymentMethod"), 'seller contact text must use the requested buyer-fillable Veygram username and payment fields');
+assert.ok(bot.includes("from.username?'@'+from.username:'(не указан)'") && bot.includes("sellerContactText(r.title)") && bot.includes("paymentMethod='(укажу способ оплаты)'"), 'seller contact text must insert Telegram username and leave payment method for the buyer');
 assert.ok(!bot.includes('orderIdentity') && !bot.includes('getVeygramUsername'), 'seller message must not replace the buyer-entered Veygram username with database identity fields');
 assert.ok(bot.includes("artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png')"), 'each selected number detail must use its own matching artwork');
 assert.ok(bot.includes("rouletteCard(d==='shop_numbers_4'?4:7,msg)") && bot.includes('ensureNumberStock=async digits') && bot.includes('crypto.randomInt(0,10**digits)'), '4- and 7-digit choices must open the live roulette picker');
@@ -117,7 +117,7 @@ assert.ok(server.includes("const askCountry = chat => tg('sendPhoto'") && server
 assert.ok(bot.includes('Выбрать бесплатный номер') || bot.includes('Получить бесплатный номер'),
   'new users must have a registration path');
 
-assert.ok(bot.includes('Коды входа приходят в этот чат. Здесь можно выбрать товары для профиля и оформить заказ.') && bot.includes('В магазине доступны номера +888, Veygram Stars и отметки профиля.'), 'home screen must provide useful next-step context');
+assert.ok(bot.includes('Твой аккаунт — твоя цифровая территория.') && bot.includes('Выбирай редкие номера +888, заказывай Veygram Stars и оформляй стиль профиля в одном месте.'), 'home screen must provide useful next-step context');
 assert.ok(bot.includes("'<b>🎟 Промокод</b>\\n\\nОтправь код одним сообщением.'") && !bot.includes('проверит срок действия и условия активации'), 'promo screen must stay concise and avoid unnecessary detail');
 assert.ok(bot.includes('До оплаты согласуй итоговую цену, способ оплаты и порядок получения товара.') && bot.includes('Не оплачивай заказ по ссылкам от посторонних лиц.'), 'rules must clearly explain purchase and account safety');
 assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-12'") && server.includes('welcome.jpg?v=20261224-veygram-final-12'), 'refreshed artwork must use a new cache version in the bot and login screen');
