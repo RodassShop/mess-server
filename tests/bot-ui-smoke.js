@@ -123,6 +123,9 @@ assert.ok(bot.includes('До оплаты согласуй итоговую це
 assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-12'") && server.includes('welcome.jpg?v=20261224-veygram-final-12'), 'refreshed artwork must use a new cache version in the bot and login screen');
 console.log('Veygram visual storefront smoke test passed.');
 
-assert.ok(!bot.includes("Галочка · 100 ⭐ / 120 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'the checkmark button must say Галочка without repeating verification');
+const verifyStart = bot.indexOf("if(d==='shop_verify')return photoCard");
+const verifyEnd = bot.indexOf("if(d.startsWith('mark_buy:'))", verifyStart);
+const verifyScreen = bot.slice(verifyStart, verifyEnd);
+assert.ok(verifyScreen.includes("Галочка · 100 ⭐ / 120 ₽") && !verifyScreen.includes("Галочка · верификация"), 'the checkmark button must say Галочка without repeating verification');
 assert.ok(productArt.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
 assert.ok(productArt.includes('x="68" y="218" width="142" height="230"') && productArt.includes('stroke-dasharray="3 18"') && productArt.includes('EXCLUSIVE')===false, 'product artwork must include richer side panels, orbit rings and decorative highlights');
