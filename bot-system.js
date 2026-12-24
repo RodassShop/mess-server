@@ -80,13 +80,13 @@ const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
+const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\\/+$/, '');
 const SHOP_ART = {
- // A coherent dark-indigo / violet visual family; consistent source and crop.
- welcome: 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&h=675&q=88',
- catalog: 'https://images.unsplash.com/photo-1557682250-33bd709cbe85?auto=format&fit=crop&w=1200&h=675&q=88',
- numbers: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&h=675&q=88',
- stars: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1200&h=675&q=88',
- verify: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1200&h=675&q=88',
+ welcome: ART_BASE_URL + '/bot-art/welcome.png',
+ catalog: ART_BASE_URL + '/bot-art/catalog.png',
+ numbers: ART_BASE_URL + '/bot-art/numbers.png',
+ stars: ART_BASE_URL + '/bot-art/stars.png',
+ verify: ART_BASE_URL + '/bot-art/verify.png',
 };
 
 function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, authBotToken, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
