@@ -17,7 +17,7 @@ async function main() {
       if (/SELECT id,name,username,phone FROM users/.test(sql)) {
         return { rowCount: 1, rows: [{ id: '42', name: 'Test', username: 'test', phone: '+79990000000' }] };
       }
-      if (/SELECT count\\(\\*\\)::int n FROM bot_products/.test(sql)) {
+      if (sql.includes('SELECT count(*)::int n FROM bot_products')) {
         return { rowCount: 1, rows: [{ n: 8 }] };
       }
       if (/SELECT code,title,description,prices,quantity_available FROM bot_products/.test(sql)) {
