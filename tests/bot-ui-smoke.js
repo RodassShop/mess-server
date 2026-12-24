@@ -44,7 +44,7 @@ assert.ok(bot.includes("'/bot-art/numbers.png'"), 'numbers must use first-party 
 assert.ok(bot.includes("'/bot-art/stars.png'"), 'Stars must use first-party Veygram artwork');
 assert.ok(bot.includes("'/bot-art/verify.png'"), 'verification must use first-party Veygram artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'), 'customer bot must not depend on third-party stock image hosts');
-assert.ok(bot.includes('ТВОЁ ПРОСТРАНСТВО') && bot.includes('ДОБРО ПОЖАЛОВАТЬ'), 'home screen must distinguish registered and new users');
+assert.ok(bot.includes('ТВОЙ АККАУНТ') && bot.includes('ДОБРО ПОЖАЛОВАТЬ'), 'home screen must distinguish registered and new users');
 assert.ok(bot.includes('🚀 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
