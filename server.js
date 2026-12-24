@@ -455,7 +455,7 @@ async function ensureUser(from) {
 const loginKeyboard = { keyboard: [[{ text: 'Мой номер' }, { text: 'Как войти' }]], resize_keyboard: true };
 const shown = u => `Ваш номер Veygram:\n${fmt(u.phone)}\n\nЧто делать дальше:\n1. Откройте приложение Veygram.\n2. Введите этот номер.\n3. Нажмите «Получить код».\n4. Код придёт сюда, в этот чат.\n\nЭто номер для входа в Veygram, не SIM-карта. Код никому не сообщайте.`;
 const askCountry = chat => tg('sendPhoto', { chat_id: chat,
-  photo: PUBLIC_URL + '/bot-art/welcome.jpg',
+  photo: (PUBLIC_URL || 'https://veygram.onrender.com').replace(/\\/+$/, '') + '/bot-art/welcome.jpg',
   caption: '<b>Добро пожаловать в Veygram 👋</b>\n\nВыбери бесплатный номер для входа в приложение. После выбора он закрепится за твоим аккаунтом.',
   parse_mode: 'HTML',
   reply_markup: { inline_keyboard: [[{ text: '+7', callback_data: 'p:7' }, { text: '+1', callback_data: 'p:1' }, { text: '+380', callback_data: 'p:380' }]] } });
