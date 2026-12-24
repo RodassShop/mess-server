@@ -212,27 +212,27 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const products=async(type,page=0)=>{
  const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8]);
  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
- if(!r.rows.length && type==='profile_decoration'){
- const note='Здравствуйте! Хочу заказать метку верификации Veygram.\n'+await orderIdentity(linked,from)+'\nЖелаемая метка: [указать]\nСпособ оплаты: [указать способ оплаты]';
- return photoCard(chat,msg,SHOP_ART.verify,'<b>Верификация Veygram</b>\nДобавь профилю выразительную отметку и выделяйся среди других. Доступны варианты FAKE, SKAM и галочка ✓. Выбери вариант ниже — покажем стоимость и подготовим сообщение продавцу. Оформление и выдача выполняются вручную.',
- [[{text:'Запросить метку',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
+ const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
+ const category=type==='anonymous_number'?'КОЛЛЕКЦИОННЫЕ НОМЕРА +888':type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
+ if(!r.rows.length){
+  const caption='<b>'+category+'</b>\\n\\nВ этой категории пока нет доступных товаров.';
+  return photoCard(chat,msg,art,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  }
- if(!r.rows.length) return photoCard(chat,msg,type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,'Пока нет доступных товаров в этой категории.',[[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
- const rows=[];
- if(type==='anonymous_number'){
- for(let i=0;i<r.rows.length;i+=2) rows.push(r.rows.slice(i,i+2).map(x=>({text:x.title,callback_data:'bproduct:'+x.code})));
- } else {
- for(const x of r.rows) rows.push([{text:x.title+' · '+priceText(x.prices?.RUB,'RUB'),callback_data:'bproduct:'+x.code}]);
+ // Each product is its own Telegram photo card, not a long list hidden behind buttons.
+ for(let i=0;i<r.rows.length;i++){
+  const p=r.rows[i];
+  const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k));
+  const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
+  const description=String(p.description||'Описание товара уточняется.').slice(0,420);
+  const caption='<b>'+esc(p.title)+'</b>\\n<i>'+category+'</i>\\n\\n'+esc(description)+'\\n\\n<b>Цена:</b> '+esc(priceLine);
+  const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code}]];
+  if(i===r.rows.length-1){
+   if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)}]);
+   if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)}]);
+   rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
+  }
+  await photoCard(chat,i===0?msg:null,art,caption,rows);
  }
- if(page)rows.push([{text:'Назад',callback_data:'blist:'+type+':'+(page-1)}]);
- if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ',callback_data:'blist:'+type+':'+(page+1)}]);
- rows.push([{text:'Главное меню',callback_data:'home'}]);
- const productLines=r.rows.map(x=>'• <b>'+esc(x.title)+'</b> — '+esc(x.prices?.RUB!=null?priceText(x.prices.RUB,'RUB'):'Цена уточняется')+(x.description?'\n  '+esc(String(x.description).slice(0,90)):'')).join('\n');
- const intro=type==='profile_decoration'
- ? '✦ <b>МЕТКИ VEYGRAM</b>\n<i>Выбери оформление профиля</i>\n\n'+productLines+'\n\nПокупка навсегда · оформление через @'+esc(seller)
- : '⭐ <b>ЗВЁЗДЫ VEYGRAM</b>\n<i>Пополнение аккаунта</i>\n\n'+productLines+'\n\nВыбери товар ниже — продавец подтвердит заказ и способ оплаты.';
- rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
- return photoCard(chat,msg,type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,intro,rows);
  };
  const checkLimit=async c=>{
  await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['bot-requests:'+linked.id]);
