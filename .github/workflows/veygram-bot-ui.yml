@@ -2,7 +2,7 @@ name: Veygram Bot UI smoke test
 
 on:
   push:
-    branches: [main, veygram-storefront-reference-redesign]
+    branches: [main, veygram-storefront-reference-redesign, veygram-storefront-stop-spam-category-menu]
   pull_request:
     branches: [main]
 
