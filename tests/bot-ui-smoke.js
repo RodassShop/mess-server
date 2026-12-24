@@ -11,6 +11,7 @@ assert.ok(menuStart >= 0 && menuEnd > menuStart, 'customer menu must exist');
 const menu = bot.slice(menuStart, menuEnd);
 assert.ok(menu.includes('Магазин'));
 assert.ok(menu.includes('Промокод'));
+assert.ok(menu.includes('Правила'));
 assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
 
 const storeStart = bot.indexOf('const store=msg=>');
@@ -21,27 +22,31 @@ for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_mar
   assert.ok(store.includes(value), 'missing store item: ' + value);
 }
 assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы'));
+assert.ok(!store.includes('Правила магазина'), 'store must not duplicate the rules button');
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
 assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace the photo card in place');
+assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit the existing caption');
 assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome artwork');
 assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number button');
-assert.ok(bot.includes('📋 Скопировать номер'), 'copy-number button must be visible');
+assert.ok(bot.includes("text:String(linked.phone)"), 'the phone number itself must be the copy button label');
+assert.ok(!bot.includes('Скопировать номер'), 'there must be no separate copy-number button label');
+assert.ok(bot.includes('Твой номер — нажми на него, чтобы скопировать:'), 'home hint must explain one-tap number copying');
 assert.ok(bot.includes('Выбери категорию:'), 'shop landing page must stay concise');
-assert.ok(!bot.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
-assert.ok(bot.includes('возврат средств не предусмотрен'), 'product detail must show the no-refund policy');
-assert.ok(bot.includes('photo-1550745165-9bc0b252726f'), 'catalog must use themed digital-product artwork');
-assert.ok(bot.includes('photo-1633265486064-086b219458ec'), 'verification must use security-themed artwork');
+assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
+assert.ok(bot.includes('возврат средств не предусмотрен'), 'rules page must show the refund policy');
+assert.ok(bot.includes('https://images.unsplash.com/photo-1557683316-973673baf926'), 'main menu must use refreshed Veygram artwork');
+assert.ok(bot.includes('https://html.kodesolution.com/2026/saasflow-html/images/background/progress5-bg1.jpg'), 'catalog must use refreshed artwork');
+assert.ok(bot.includes('https://images.unsplash.com/photo-1516321318423-f06f85e504b3'), 'number category must use refreshed artwork');
+assert.ok(bot.includes('https://nshrawards.com/assets/hero-awards-Dpnfjo2b.jpg'), 'Stars must use refreshed artwork');
+assert.ok(bot.includes('https://images.unsplash.com/photo-1563013544-824ae1b704d3'), 'verification must use refreshed artwork');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
 assert.ok(bot.includes('Не SIM-карта и не номер для приёма SMS.'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
-assert.ok(bot.includes('photo-1550745165-9bc0b252726f'), 'catalog must use themed digital-product artwork');
-assert.ok(bot.includes('photo-1511702655441-7f6a3d4c6b3a'), 'number category must use phone-related artwork');
 
-for (const value of ['100 ⭐ / 120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
-  '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
-  'Цена:</b> уточняется у продавца',
+for (const value of ['100 ⭐  ·  120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
+  '30 ⭐  ·  30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
   'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
   'Связаться с продавцом', '‹ Все категории']) {
   assert.ok(bot.includes(value), 'missing product/catalog content: ' + value);
@@ -54,8 +59,8 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
 }
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
-for (const value of ['Твой номер:', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
-  'Telegram username:', 'authBotUrl', 'Выбрать бесплатный номер']) {
+for (const value of ['Твой номер — нажми на него, чтобы скопировать:', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
+  'authBotUrl', 'Выбрать бесплатный номер']) {
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }
 assert.ok(server.includes('authBotToken: BOT_TOKEN'));
