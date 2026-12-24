@@ -42,4 +42,13 @@ assert.ok(server.includes('/^p:(?:1|7|380)$/'), 'all three prefixes must be acce
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 assert.match(server, /prefix === '380'/);
 
-console.log('Veygram Bot final shop UI and three free number prefixes smoke test passed.');
+
+assert.match(bot, /getVeygramUsername/);
+assert.match(bot, /source='veygram_marketplace'/);
+assert.match(bot, /Telegram username:/);
+assert.doesNotMatch(bot, /Veygram username: '\+\(linked\?\.username/);
+assert.match(bot, /authBotUrl/);
+assert.match(bot, /Выбрать бесплатный номер/);
+assert.match(server, /authBotToken: BOT_TOKEN/);
+
+console.log('Veygram Bot shop UI, identity separation and registration handoff smoke test passed.');
