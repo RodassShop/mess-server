@@ -340,7 +340,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!curr.length)return send(customer,chat,'Способы оплаты для этого товара пока не настроены.');
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
  rows.push([{text:'‹ Назад к товару',callback_data:'bproduct:'+p.code+':'+(Number(a[2])||'')}]);
- return send(customer,chat,'<b>Оформление покупки</b>\\n'+esc(p.title)+'\\n\\nВыбери способ оплаты:',rows);
+ return send(customer,chat,'<b>Оформление покупки</b>\n'+esc(p.title)+'\n\nВыбери способ оплаты:',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
@@ -385,7 +385,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  return;
  }
  const text=String(m.text||m.caption||'').trim();
- if(/^\\/(?:start|menu)(?:@\\w+)?(?:\\s|$)/.test(text)){customerStates.delete(tgId);return home();}
+ if(/^\/(?:start|menu)(?:@\w+)?(?:\s|$)/.test(text)){customerStates.delete(tgId);return home();}
  const state=customerStates.get(tgId);
  if(state?.type==='custom_stars'){
  customerStates.delete(tgId);
