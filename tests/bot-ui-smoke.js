@@ -17,7 +17,7 @@ const storeStart = bot.indexOf('const store=id=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
 const store = bot.slice(storeStart, storeEnd);
 for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_marks',
-  '⭐ +888 · 4 цифры', '⭐ +888 · 7 цифр', '⭐ Звёзды Veygram']) {
+  '+888 · 4 цифры', '+888 · 7 цифр', '⭐ Звёзды Veygram']) {
   assert.ok(store.includes(value), 'missing store item: ' + value);
 }
 assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы'));
@@ -37,10 +37,10 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
 }
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
-for (const value of ['⭐ VEYGRAM', '⭐ Добро пожаловать в Veygram!', 'getVeygramUsername', "source='veygram_marketplace'",
+for (const value of ['Твой номер:', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
   'Telegram username:', 'authBotUrl', 'Выбрать бесплатный номер']) {
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }
-assert.ok(server.includes('authBotToken: BOT_TOKEN'));
+assert.ok(server.includes('authBotToken: BOT_TOKEN'));\nassert.ok(!bot.includes('Veygram ID:') && !bot.includes('Telegram ID:'), 'seller identity must not expose numeric IDs');
 
 console.log('Veygram Bot catalog, pricing, identity and onboarding smoke test passed.');
