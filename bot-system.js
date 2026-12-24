@@ -258,7 +258,6 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
     [{text:'🎰 Крутить ещё',callback_data:'roulette_spin:'+digits}],
     [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}]]);
  };
- const products=
  const products=async(type,page=0,digits=null)=>{
   if(type==='anonymous_number'&&(digits===4||digits===7))await ensureNumberStock(digits);
   const digitFilter="($2::int IS NULL OR (regexp_replace(title,'[^0-9]','','g') LIKE '888%' AND length(regexp_replace(title,'[^0-9]','','g'))=3+$2))";
