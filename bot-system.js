@@ -301,10 +301,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Верификация',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png','<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
- const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
+ const productParts=d.split(':');
+ const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[productParts[1]]);
  if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
  const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
- const digits=Number(d.split(':')[2])||null;
+ const digits=Number(productParts[2])||null;
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
  const backList=p.product_type==='anonymous_number'
   ? 'blist:anonymous_number:0'+(digits?':'+digits:'')
