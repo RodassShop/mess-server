@@ -32,7 +32,7 @@ for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SCAM', 'mark_b
 assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
   store.includes("callback_data:'shop_verify'"),
   'store must show three category navigation buttons on one visual card');
-assert.ok(store.includes('Выбери, что хочешь добавить в свой профиль.'), 'store copy must introduce the three visible categories');
+assert.ok(store.includes('Здесь собраны цифровые товары для аккаунта') && store.includes('покажем доступные варианты и стоимость'), 'store copy must explain what the categories contain without filler');
 assert.ok(!/text:'[^']*[✓✦👑⭐+]/.test(store), 'category labels must not have decorative symbols');
 
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
@@ -116,8 +116,13 @@ assert.ok(bot.includes("return photoCard(chat,null,artUrl('/bot-art/product/star
 assert.ok(server.includes("const askCountry = chat => tg('sendPhoto'") && server.includes("callback_data: 'p:380'"), 'first launch must show a visual card with +7, +1 and +380 choices');
 assert.ok(bot.includes('Выбрать бесплатный номер') || bot.includes('Получить бесплатный номер'),
   'new users must have a registration path');
+
+assert.ok(bot.includes('Коды входа приходят в этот чат. Здесь можно выбрать товары для профиля и оформить заказ.') && bot.includes('В магазине доступны номера +888, Veygram Stars и отметки профиля.'), 'home screen must provide useful next-step context');
+assert.ok(bot.includes("'<b>🎟 Промокод</b>\\n\\nОтправь код одним сообщением.'") && !bot.includes('проверит срок действия и условия активации'), 'promo screen must stay concise and avoid unnecessary detail');
+assert.ok(bot.includes('До оплаты согласуй итоговую цену, способ оплаты и порядок получения товара.') && bot.includes('Не оплачивай заказ по ссылкам от посторонних лиц.'), 'rules must clearly explain purchase and account safety');
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-12'") && server.includes('welcome.jpg?v=20261224-veygram-final-12'), 'refreshed artwork must use a new cache version in the bot and login screen');
 console.log('Veygram visual storefront smoke test passed.');
 
-assert.ok(!bot.includes("Верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · верификация · 100 ⭐ / 120 ₽"), 'the checkmark purchase button must be labelled Галочка');
+assert.ok(!bot.includes("Галочка · верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'the checkmark button must say Галочка without repeating verification');
 assert.ok(productArt.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
 assert.ok(productArt.includes('x="68" y="218" width="142" height="230"') && productArt.includes('stroke-dasharray="3 18"') && productArt.includes('EXCLUSIVE')===false, 'product artwork must include richer side panels, orbit rings and decorative highlights');
