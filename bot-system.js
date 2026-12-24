@@ -138,7 +138,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }
  async function getCatalog() {
  const r = await pool.query(`SELECT code,title,description,price,currency,item_type,quantity_available
- FROM catalog_items WHERE active=TRUE ORDER BY id DESC LIMIT 50`);
+ FROM catalog_items WHERE active=TRUE ORDER BY id DESC`);
  return r.rows;
  }
  async function userByTg(tgId) {
@@ -273,19 +273,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Коротко о регистрации, покупках и безопасности</i>\n\n<b>1. Бесплатный номер для входа</b>\nПри первом запуске выбери один вариант: +7, +1 или +380. Выданный номер закрепляется за твоим аккаунтом и отображается на главной странице бота. Это номер Veygram, а не SIM-карта.\n\n<b>2. Коллекционные номера +888</b>\nЭто внутренние номера для оформления профиля. Они не принимают SMS и не используются для входа. Условия и наличие продавец подтверждает до оплаты.\n\n<b>3. Заказы и оплата</b>\nПокупка оформляется через кнопку «Связаться с продавцом». Оплата и выдача выполняются вручную через @'+esc(seller)+'. До перевода денег проверь товар, цену и способ получения. Бот не принимает оплату автоматически.\n\n<b>4. Цифровые товары и возврат</b>\nДо оплаты уточни все характеристики. После подтверждённой передачи цифрового товара возврат может быть невозможен, кроме случаев, предусмотренных применимыми правилами и законом.\n\n<b>5. Безопасность</b>\nНикому не сообщай код входа, пароль или данные аккаунта. Администратор Veygram никогда не просит прислать код подтверждения.',
  [[{text:'‹ Назад',callback_data:'home'}],[{text:'Открыть магазин',callback_data:'catalog'}]]);
  if(d==='shop_numbers_4'||d==='shop_numbers_7')return products('anonymous_number',0,d==='shop_numbers_4'?4:7);
- if(false){
- const digits=d==='shop_numbers_4'?4:7;
- const label='+888 · '+digits+(digits===4?' цифры':' цифр');
-  const numberPrice=digits===4?'100 Telegram Stars / 120 ₽':'75 Telegram Stars / 80 ₽';
-  const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nЦена: '+numberPrice+'\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from);
- return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/anonymous_number/'+digits+'.png',
- '<b>Анонимный номер +888</b>\n'+esc(label)+'\nЗакрепляется за профилем навсегда. Это внутренний номер Veygram, не SIM-карта и не номер для SMS.\n\n<b>'+(digits===4?'100 ⭐ · 120 ₽':'75 ⭐ · 80 ₽')+'</b>\n<i>Покупка оформляется вручную через продавца.</i>',
- [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
- }
  if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
  '<b>Анонимные номера +888</b>\nВнутренний номер для профиля — навсегда. Это не SIM-карта и не номер для получения SMS.\n\nВыбери длину:',
- [[{text:'+888 · 4 цифры — 100 ⭐ / 120 ₽',callback_data:'shop_numbers_4'}],
-  [{text:'+888 · 7 цифр — 75 ⭐ / 80 ₽',callback_data:'shop_numbers_7'}],
+ [[{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
+  [{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
   [{text:'‹ Назад к категориям',callback_data:'catalog'}]]);
  if(d==='shop_stars')return photoCard(chat,msg,SHOP_ART.stars,
  '<b>Veygram Stars</b>\nВыбери пакет или укажи своё количество. Стоимость подтвердит продавец.',
