@@ -36,7 +36,7 @@ assert.ok(bot.includes("📱 <b>Твой номер:</b> <code>'+esc(linked.phon
 assert.ok(bot.includes("text:'📋 Скопировать номер'"), 'copy action must have a clear label separate from the number');
 assert.ok(bot.includes('Скопировать номер'), 'copy action must be clearly labelled');
 assert.ok(bot.includes('Нажми «Скопировать номер», чтобы вставить его в приложение.'), 'home hint must explain one-tap number copying');
-assert.ok(bot.includes('Выбери, что добавить в свой профиль: номера, звёзды или отметку.'), 'shop landing page must stay concise and friendly');
+assert.ok(bot.includes('Твой профиль — твои правила.'), 'shop landing page must stay concise and friendly');
 assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
 assert.ok(bot.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'), 'rules page must show the refund policy');
 assert.ok(bot.includes("'/bot-art/welcome.jpg'"), 'main menu must use generated Veygram welcome artwork');
