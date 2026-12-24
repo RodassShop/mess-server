@@ -37,8 +37,7 @@ assert.ok(!/text:'[^']*[✓✦👑⭐+]/.test(store), 'category labels must not 
 
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
   'opening the store must not spam multiple category messages');
-assert.ok(bot.includes("artUrl('/bot-art/product/profile_decoration/verify.png')"),
-  'the single verification category must have its own artwork');
+assert.ok(bot.includes("if(d==='shop_verify')return photoCard(chat,msg,SHOP_ART.verify") && bot.includes("rules: artUrl('/bot-art/rules.jpg')") && bot.includes("promo: artUrl('/bot-art/promo.jpg')"), 'verification, rules and promo categories must each use dedicated cover art');
 assert.ok(bot.includes("rules: artUrl('/bot-art/rules.jpg')") && bot.includes("promo: artUrl('/bot-art/promo.jpg')"), 'rules and promo must each use dedicated cover images');
 assert.ok(bot.includes("if(d==='rules')return photoCard(chat,msg,SHOP_ART.rules") && bot.includes("if(d==='promo'){customerStates.set(tgId,{type:'promo'});return photoCard(chat,msg,SHOP_ART.promo"), 'rules and promo screens must render separate image cards');
 assert.ok(bot.includes("if(d==='shop_numbers'||d==='anon')return photoCard"), 'numbers must open a category page before the digit choices');
@@ -47,7 +46,7 @@ assert.ok(bot.includes("if(d==='shop_verify')") && bot.includes('Отметка 
 assert.ok(bot.includes("Метка SCAM · 30 ⭐ / 30 ₽") && bot.includes("Метка FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка · верификация · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
-assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-08'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-09'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
 assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-08"),
   'first-run login artwork must also use the refreshed image URL');
