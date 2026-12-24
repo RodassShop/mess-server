@@ -143,8 +143,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
- [{text:'Магазин',callback_data:'catalog'}],
- [{text:'Промокод',callback_data:'promo'}],
+ [{text:'⭐ Магазин',callback_data:'catalog'}],
+ [{text:'⭐ Промокод',callback_data:'promo'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
@@ -157,10 +157,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   return id?edit(customer,chat,id,homeText,rows):send(customer,chat,homeText,rows);
  };
  const store=id=>edit(customer,chat,id,
- '<b>Магазин Veygram</b>\nВыбери категорию:',[
- [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
- [{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
- [{text:'Верификация',callback_data:'shop_marks'}],
+ '<b>⭐ Магазин Veygram</b>\nВыбери категорию:',[
+ [{text:'⭐ +888 · 4 цифры',callback_data:'shop_numbers_4'}],
+ [{text:'⭐ +888 · 7 цифр',callback_data:'shop_numbers_7'}],
+ [{text:'⭐ Верификация',callback_data:'shop_marks'}],
  [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'}],
  [{text:'Назад',callback_data:'home'}]
  ]);
@@ -231,12 +231,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
   const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
  return edit(customer,chat,msg.message_id,
- '<b>Номер Veygram '+esc(label)+'</b>\n\nВнутренний номер Veygram, закрепляется за аккаунтом навсегда. Это не SIM-карта и не номер для SMS.\n\nДля заказа нажми кнопку ниже — откроется сообщение продавцу с уже заполненными данными.',
+ '<b>⭐ Номер Veygram '+esc(label)+'</b>\n\nВнутренний номер Veygram, закрепляется за аккаунтом навсегда. Это не SIM-карта и не номер для SMS.\n\n<b>Цена:</b> '+(digits===4?'100 ⭐ / 120 ₽':'75 ⭐ / 80 ₽')+'\n\nДля заказа нажми кнопку ниже — откроется сообщение продавцу с уже заполненными данными.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
  }
  if(d==='shop_numbers'||d==='anon')return store(msg.message_id);
  if(d==='shop_stars')return edit(customer,chat,msg.message_id,
- '<b>⭐ Звёзды Veygram</b>\n\nВыбери готовый пакет или введи собственное количество. Заказ и способ оплаты согласуются с продавцом.',
+ '<b>⭐ Звёзды Veygram</b>\n\nСтоимость пакетов пока уточняется. Выбери количество — цену и способ оплаты согласуешь с продавцом.',
  [[{text:'⭐ 1 000 звёзд',callback_data:'stars_order:1000'}],
   [{text:'⭐ 10 000 звёзд',callback_data:'stars_order:10000'}],
   [{text:'⭐ 50 000 звёзд',callback_data:'stars_order:50000'}],
@@ -246,11 +246,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const amount=Number(d.split(':')[1]);
  if(![1000,10000,50000].includes(amount))return store(msg.message_id);
   const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
- return edit(customer,chat,msg.message_id,'<b>⭐ '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.',
+ return edit(customer,chat,msg.message_id,'<b>⭐ '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца.\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
- if(d==='shop_marks')return products('profile_decoration');
+ if(d==='shop_marks')return edit(customer,chat,msg.message_id,'<b>⭐ Верификация Veygram</b>\n\nВыбери нужную отметку. Цена указана сразу в карточке.\n\n<b>FAKE</b>\n30 ⭐ / 30 ₽\n\n<b>SCAM</b>\n30 ⭐ / 30 ₽\n\n<b>✓ Галочка</b>\n100 ⭐ / 120 ₽\n\nВсе отметки оформляются через продавца.',[[{text:'⭐ FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],[{text:'⭐ SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],[{text:'⭐ ✓ Галочка · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка ✓',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg.message_id);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';return edit(customer,chat,msg.message_id,'<b>⭐ '+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к отметкам',callback_data:'shop_marks'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0);}
  if(d.startsWith('bproduct:')){
  const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
@@ -312,7 +313,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)
  return send(customer,chat,'Укажи целое число от 1 до 1 000 000 000.',[[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
   const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
- return send(customer,chat,'<b>Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\nПроверь данные и отправь сообщение продавцу.',
+ return send(customer,chat,'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
  }
  if(state?.type==='promo'){
