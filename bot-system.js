@@ -419,7 +419,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)
   return edit(customer,chat,state.messageId,'Укажи целое число от 1 до 1 000 000 000.',[[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
    const note=sellerContactText(amount.toLocaleString('ru-RU')+' звёзд Veygram');
-  return edit(customer,chat,state.messageId,'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\\n\\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
+  return edit(customer,chat,state.messageId,'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
  }
  if(state?.type==='promo'){
  customerStates.delete(tgId);
@@ -438,7 +438,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }
  if(state?.type==='support'||(!m.text&&(m.sticker||m.photo||m.video||m.document||m.voice||m.audio||m.animation||m.video_note))){
  const u=await requireUser(state?.messageId||msg.message_id);if(!u)return;
-  const rate=await pool.query/("INSERT INTO bot_support_rate_limits(telegram_id,last_message_at,message_count) VALUES($1,NOW(),1) ON CONFLICT(telegram_id) DO UPDATE SET message_count=CASE WHEN bot_support_rate_limits.last_message_at<NOW()-INTERVAL '1 minute' THEN 1 ELSE bot_support_rate_limits.message_count+1 END,last_message_at=NOW() RETURNING message_count",[tgId]);
+  const rate=await pool.query("INSERT INTO bot_support_rate_limits(telegram_id,last_message_at,message_count) VALUES($1,NOW(),1) ON CONFLICT(telegram_id) DO UPDATE SET message_count=CASE WHEN bot_support_rate_limits.last_message_at<NOW()-INTERVAL '1 minute' THEN 1 ELSE bot_support_rate_limits.message_count+1 END,last_message_at=NOW() RETURNING message_count",[tgId]);
  if(Number(rate.rows[0].message_count)>settings.get('support_per_minute'))return edit(customer,chat,state?.messageId||msg.message_id,'Слишком много сообщений. Подожди минуту и попробуй снова.',[[{text:'Главное меню',callback_data:'home'}]]);
  const ticket=await createSupport(u.id,text,m);
  if(adminToken&&adminId){
