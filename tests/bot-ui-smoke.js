@@ -31,16 +31,16 @@ for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SCAM', 'mark_b
 }
 assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
   store.includes("callback_data:'shop_verify'"),
-  'store must show four category navigation buttons on one visual card');
+  'store must show three category navigation buttons on one visual card');
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
   'opening the store must not spam multiple category messages');
 assert.ok(bot.includes("ART_BASE_URL+'/bot-art/product/profile_decoration/verify.png'"),
-  'marks and verification category screens must have distinct artwork');
+  'the single verification category must have its own artwork');
 assert.ok(bot.includes("if(d==='shop_numbers'||d==='anon')return photoCard"), 'numbers must open a category page before the digit choices');
 assert.ok(bot.includes("callback_data:'shop_numbers_4'") && bot.includes("callback_data:'shop_numbers_7'"), 'numbers category must offer both digit lengths');
 assert.ok(bot.includes("if(d==='shop_verify')"), 'verification must open its own category screen');
 assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка ✓ · 100 ⭐ / 120 ₽"), 'verification must contain all three marks');
-assert.ok(!store.includes('shop_marks') && !store.includes('Знаки'), 'there must be no separate marks category');
+assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
