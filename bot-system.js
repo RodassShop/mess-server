@@ -361,9 +361,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }
  if(d.startsWith('bcheckout:')){
  const a=d.split(':'),r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[a[1]]);
- if(!r.rowCount)return send(customer,chat,'Товар больше недоступен.');
+ if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.',[[{text:'‹ Назад',callback_data:'catalog'}]]);
  const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
- if(!curr.length)return send(customer,chat,'Способы оплаты для этого товара пока не настроены.');
+ if(!curr.length)return edit(customer,chat,msg.message_id,'Способы оплаты для этого товара пока не настроены.',[[{text:'‹ Назад',callback_data:'catalog'}]]);
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
  rows.push([{text:'‹ Назад к товару',callback_data:'bproduct:'+p.code+':'+(Number(a[2])||'')}]);
  return photoCard(chat,msg,artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png'),'<b>ОФОРМЛЕНИЕ ЗАКАЗА</b>\n\n'+esc(p.title)+'\n\nВыбери способ оплаты. После выбора бот сохранит его в заявке и автоматически добавит в сообщение продавцу.',rows);
