@@ -275,11 +275,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
   const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from)+'\n';
  return photoCard(chat,msg,SHOP_ART.numbers,
- '<b>Анонимный номер +888</b>\n'+esc(label)+'\nЗакрепляется за профилем навсегда. Не принимает SMS.\n\n<b>'+(digits===4?'100 ⭐ · 120 ₽':'75 ⭐ · 80 ₽')+'</b>\n<i>Наличие подтвердит продавец.</i>',
+ '<b>Анонимный номер +888</b>\n'+esc(label)+'\nЗакрепляется за профилем навсегда. Это не SIM-карта и не номер для получения SMS.\n\n<b>'+(digits===4?'100 ⭐ · 120 ₽':'75 ⭐ · 80 ₽')+'</b>\n<i>Наличие подтвердит продавец.</i>',
  [[{text:'Купить · связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
  }
  if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
- '<b>Анонимные номера +888</b>\nВнутренний номер для профиля — навсегда. Не принимает SMS.\n\nВыбери длину:',
+ '<b>Анонимные номера +888</b>\nВнутренний номер для профиля — навсегда. Это не SIM-карта и не номер для получения SMS.\n\nВыбери длину:',
  [[{text:'+888 · 4 цифры — 100 ⭐ / 120 ₽',callback_data:'shop_numbers_4'}],
   [{text:'+888 · 7 цифр — 75 ⭐ / 80 ₽',callback_data:'shop_numbers_7'}],
   [{text:'‹ Назад к категориям',callback_data:'catalog'}]]);
