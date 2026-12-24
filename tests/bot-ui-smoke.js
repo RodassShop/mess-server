@@ -75,7 +75,7 @@ assert.ok(bot.includes("artUrl('/bot-art/product/anonymous_number/ANON_888'+valu
   bot.includes("artUrl('/bot-art/product/anonymous_number/ANON_888'+suffix+'.png')"),
   'roulette must display changing and final numbers as images');
 assert.ok(productArt.includes('stroke-dasharray="5 13"') &&
-  productArt.includes('YOUR UNIQUE NUMBER'),
+  art.includes('YOUR UNIQUE NUMBER'),
   'anonymous-number artwork must include a visual roulette wheel');
 assert.ok(bot.includes("if(d.startsWith('roulette_spin:'))") &&
   bot.includes('ORDER BY random() LIMIT 1') &&
