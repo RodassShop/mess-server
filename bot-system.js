@@ -80,7 +80,7 @@ const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
-const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\\/+$/, '');
+const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
 const SHOP_ART = {
  welcome: ART_BASE_URL + '/bot-art/welcome.png',
  catalog: ART_BASE_URL + '/bot-art/catalog.png',
