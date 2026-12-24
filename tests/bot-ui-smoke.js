@@ -25,7 +25,7 @@ for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SKAM', 'mark_b
   'FAKE · 30 ⭐ / 30 ₽', 'SKAM · 30 ⭐ / 30 ₽', '100 ⭐ / 120 ₽']) {
   assert.ok(bot.includes(value), 'missing category product or purchase route: ' + value);
 }
-assert.ok(store.includes("callback_data:'shop_numbers_4'") && store.includes("callback_data:'shop_stars'") &&
+assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
   store.includes("callback_data:'shop_marks'") && store.includes("callback_data:'shop_verify'"),
   'store must show four category navigation buttons on one visual card');
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
