@@ -12,8 +12,10 @@ function makeSvg(type, code) {
   const isStars = type === 'stars';
   const isWelcome = k === 'WELCOME';
   const isCatalog = k === 'CATALOG';
-  const accent = isCheck ? '#56E5C5' : isFake ? '#B99AFF' : isScam ? '#FF916D' : isNumber ? '#79C8FF' : isStars ? '#FFD36D' : '#9D91FF';
-  const accent2 = isCheck ? '#268FBE' : isFake ? '#7554D9' : isScam ? '#D94E62' : isNumber ? '#39BDB7' : isStars ? '#E99B3E' : '#5267C9';
+  const isRules = k === 'RULES';
+  const isPromo = k === 'PROMO';
+  const accent = isCheck ? '#56E5C5' : isFake ? '#B99AFF' : isScam ? '#FF916D' : isNumber ? '#79C8FF' : isStars ? '#FFD36D' : isRules ? '#75B8FF' : isPromo ? '#FFB86B' : '#9D91FF';
+  const accent2 = isCheck ? '#268FBE' : isFake ? '#7554D9' : isScam ? '#D94E62' : isNumber ? '#39BDB7' : isStars ? '#E99B3E' : isRules ? '#355F9E' : isPromo ? '#C65E42' : '#5267C9';
   const numberMatch = k.match(/^ANON_(888\d{4}|888\d{7})$/);
   const numberValue = numberMatch ? '+' + numberMatch[1] : '+888';
   const digitCount = numberMatch ? numberMatch[1].length - 3 : (k === 'NUMBER_7' || k === '7' ? 7 : 4);
@@ -34,6 +36,10 @@ function makeSvg(type, code) {
     hero = '<circle cx="600" cy="350" r="260" fill="url(#halo)" opacity=".8"/><circle cx="600" cy="350" r="205" fill="#111A35" stroke="#B8ACFF" stroke-opacity=".7" stroke-width="3"/><circle cx="600" cy="350" r="170" fill="url(#violet)" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="3"/><path d="M495 245L600 465L705 245" fill="none" stroke="#FFFFFF" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/><circle cx="600" cy="350" r="235" fill="none" stroke="#C9C0FF" stroke-opacity=".35" stroke-width="3" stroke-dasharray="4 18"/>';
   } else if (isCatalog) {
     hero = '<circle cx="600" cy="350" r="260" fill="url(#halo)" opacity=".7"/><g filter="url(#shadow)" transform="translate(300 190) rotate(-10 150 170)"><rect width="300" height="360" rx="38" fill="#14213E" stroke="#79C8FF" stroke-width="4"/><rect x="22" y="22" width="256" height="316" rx="28" fill="#1B3452"/><text x="150" y="185" text-anchor="middle" fill="#FFFFFF" font-size="74" font-weight="900">+888</text><text x="150" y="245" text-anchor="middle" fill="#BDE7FF" font-size="20" font-weight="800" letter-spacing="4">VEYGRAM</text></g><g filter="url(#shadow)" transform="translate(600 165) rotate(8 150 170)"><rect width="300" height="360" rx="38" fill="#28203A" stroke="#FFD36D" stroke-width="4"/><circle cx="150" cy="150" r="85" fill="url(#gold)"/><path d="M150 80L171 130L225 134L184 170L197 224L150 194L103 224L116 170L75 134L129 130Z" fill="#FFF9E8"/><text x="150" y="285" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="800">STARS</text></g>';
+  } else if (isRules) {
+    hero = '<g filter="url(#shadow)" transform="rotate(-7 600 350)"><rect x="365" y="150" width="470" height="420" rx="38" fill="#152744" stroke="#9CCBFF" stroke-width="4"/><rect x="395" y="180" width="410" height="360" rx="24" fill="#F0F6FF"/><path d="M445 250H745M445 300H710M445 350H745M445 400H690" stroke="#55759C" stroke-width="13" stroke-linecap="round" opacity=".55"/><circle cx="465" cy="465" r="24" fill="#48BDA9"/><path d="M452 465l9 9 18-21" fill="none" stroke="#FFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="900" cy="210" r="24" fill="#8CCBFF"/>';
+  } else if (isPromo) {
+    hero = '<g filter="url(#shadow)" transform="rotate(8 600 350)"><path d="M360 225H840L900 350L840 475H360L300 350Z" fill="url(#plate)" stroke="#FFE0B4" stroke-width="5"/><path d="M390 260H810M390 440H810" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="4" stroke-dasharray="12 14"/><circle cx="390" cy="350" r="28" fill="#101A30"/><circle cx="810" cy="350" r="28" fill="#101A30"/><path d="M520 350H680M640 310L680 350L640 390" fill="none" stroke="#FFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="300" cy="190" r="12" fill="#FFD4A0"/><circle cx="910" cy="500" r="9" fill="#FFD4A0"/>';
   } else {
     hero = '<circle cx="600" cy="350" r="230" fill="url(#halo)"/><circle cx="600" cy="350" r="170" fill="url(#violet)"/><path d="M510 260L600 440L690 260" stroke="#FFF" stroke-width="42" fill="none" stroke-linecap="round"/>';
   }
@@ -47,7 +53,7 @@ async function getProductArt(type, code) {
   return cache.get(key);
 }
 async function getCoverArt(name) {
-  const map = {welcome:['profile_decoration','WELCOME'],catalog:['profile_decoration','CATALOG'],numbers:['anonymous_number','NUMBERS'],stars:['stars','STARS'],verify:['profile_decoration','CHECK']};
+  const map = {welcome:['profile_decoration','WELCOME'],catalog:['profile_decoration','CATALOG'],numbers:['anonymous_number','NUMBERS'],stars:['stars','STARS'],verify:['profile_decoration','CHECK'],rules:['profile_decoration','RULES'],promo:['profile_decoration','PROMO']};
   const item = map[name];
   if (!item) throw new Error('Unknown Veygram cover artwork');
   return getProductArt(item[0],item[1]);
