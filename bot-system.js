@@ -77,7 +77,7 @@ function veygramPremiumKeyboard(rows) {
 }
 
 const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
-const money = (v,c) => \`\${v} \${c || ''}\`.trim();
+const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const SHOP_ART = {
