@@ -190,8 +190,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    ]);
    const auth=await authBotUrl();
    const rows=auth
-    ? [[{text:'📱 Получить бесплатный номер',url:auth}],[{text:'🎟 Промокод',callback_data:'promo'}]]
-    : [[{text:'🎟 Промокод',callback_data:'promo'}]];
+    ? [[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],[{text:'📱 Получить бесплатный номер',url:auth}]]
+    : [[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}]];
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=async msg=>{
@@ -314,7 +314,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
  const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
- rows.push([{text:'Назад',callback_data:p.product_type==='profile_decoration'?'shop_marks':'shop_stars'}]);
+ rows.push([{text:'‹ Назад к товарам',callback_data:'blist:'+p.product_type+':0'}]);
  const numberInfo=p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
  return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png','✦ <b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Доступные способы оплаты</b>\nВыбери вариант ниже. Заказ подтверждается продавцом вручную.',rows);
  }
