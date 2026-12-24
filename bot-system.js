@@ -147,15 +147,6 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const r = await pool.query(`SELECT id,name,username,phone FROM users WHERE id=$1 LIMIT 1`,[String(tgId)]);
  return r.rows[0] || null;
  }
- async function getVeygramUsername(userId) {
-  const r = await pool.query("SELECT username FROM usernames WHERE user_id=$1 AND source='veygram_marketplace' AND status='owned' UNION SELECT username FROM bot_usernames WHERE owner_user_id=$1 AND active=TRUE ORDER BY username LIMIT 1",[String(userId)]);
-  return r.rows[0]?.username || null;
- }
- const orderIdentity = async (user, telegramUser) => {
-  const veygramUsername = user?.id ? await getVeygramUsername(user.id) : null;
-  const telegramUsername = telegramUser?.username ? '@'+telegramUser.username : 'не указан';
-  return 'Veygram ID: '+(user?.id ?? 'не найден')+'\nVeygram username: '+(veygramUsername ? '@'+String(veygramUsername).replace(/^@/,'') : 'не установлен')+'\nTelegram ID: '+(telegramUser?.id ?? 'не найден')+'\nTelegram username: '+telegramUsername;
- };
  async function createSupport(userId, text, msg) {
  const c = await pool.connect();
  try {
@@ -370,7 +361,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const amount=Number(text.replace(/[\s,_]/g,''));
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)
  return send(customer,chat,'Укажи целое число от 1 до 1 000 000 000.',[[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
-  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';
+  const note=sellerContactText(amount.toLocaleString('ru-RU')+' звёзд Veygram');
  return photoCard(chat,null,artUrl('/bot-art/product/stars/STARS_'+amount+'.png'),'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
  }
