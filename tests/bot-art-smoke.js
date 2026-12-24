@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { getArt, artworkNames } = require('../bot-art');
-const { getProductArt } = require('../bot-product-art');
+const { getProductArt, getCoverArt } = require('../bot-product-art');
 assert.deepEqual([...artworkNames].sort(), ['catalog','numbers','stars','verify','welcome']);
 const hashes = new Set();
 for (const name of artworkNames) {
