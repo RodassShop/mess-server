@@ -6,7 +6,7 @@ const cache = new Map();
 function makeSvg(type, code) {
   const k = String(code || '').toUpperCase();
   const check = k === 'CHECK' || k.includes('VERIFY');
-  const fake = k === 'FAKE', skam = k === 'SKAM';
+  const fake = k === 'FAKE', skam = k === 'SKAM' || k === 'SCAM';
   const number = type === 'anonymous_number', stars = type === 'stars';
   const c1 = check ? '#35D6B0' : fake ? '#FF5B75' : skam ? '#FF7AC8' : number ? '#54C8FF' : stars ? '#FFC86B' : '#8290FF';
   const c2 = check ? '#557BFF' : fake ? '#8E3BFF' : skam ? '#5B4BFF' : number ? '#6D70FF' : stars ? '#A66BFF' : '#43D7C2';
