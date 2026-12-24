@@ -547,17 +547,32 @@ const server = http.createServer(async (req, res) => {
         console.error('Auth bot token check failed:', botStatus.error || 'unknown');
         return json(res, 503, { error: 'Бот авторизации сейчас недоступен. Сервер не подтвердил токен бота через Telegram.' });
       }
-      let tgId = db.phones[p];
-      // The bot writes both the legacy JSON state and user_phones. Recover the
-      // Telegram chat id from PostgreSQL if the in-memory map is stale after restart.
-      if (!tgId) {
-        const owner = await pool.query(
-          'SELECT user_id FROM user_phones WHERE phone=$1 ORDER BY is_primary DESC LIMIT 1',
-          [p]
-        );
-        if (owner.rowCount) tgId = String(owner.rows[0].user_id);
-      }
+      // PostgreSQL is authoritative: a stale in-memory phone map must never
+      // route a login code to a different Telegram account.
+      const owner = await pool.query(
+        `SELECT up.user_id, u.data, u.name, u.username, u.phone, u.stars, u.ton, u.premium_until
+         FROM user_phones up LEFT JOIN users u ON u.id=up.user_id
+         WHERE up.phone=$1 ORDER BY up.is_primary DESC, up.id DESC LIMIT 1`,
+        [p]
+      );
+      let tgId = owner.rowCount ? String(owner.rows[0].user_id) : db.phones[p];
       if (!tgId) return json(res, 404, { error: 'Этот номер не привязан. Откройте бота авторизации, нажмите «Старт» и получите номер заново.' });
+      if (owner.rowCount) {
+        const row = owner.rows[0];
+        if (!db.users[tgId]) {
+          const saved = row.data && typeof row.data === 'object' ? row.data : {};
+          db.users[tgId] = {
+            ...saved, id: saved.id ?? tgId,
+            name: row.name || saved.name || 'Пользователь',
+            username: row.username || saved.username || null,
+            phone: row.phone || p,
+            stars: Number(row.stars ?? saved.stars ?? 0),
+            ton: Number(row.ton ?? saved.ton ?? 0),
+            premiumUntil: Number(row.premium_until ?? saved.premiumUntil ?? 0)
+          };
+        }
+        db.phones[p] = tgId;
+      }
       const old = codes.get(p);
       if (old && Date.now() - old.sent < 60000) return json(res, 429, { error: 'Код уже отправлен. Подождите минуту.' });
       // Не больше 10 кодов на номер за сутки (защита от подбора)
