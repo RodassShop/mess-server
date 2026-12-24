@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-final-11';
+const ART_VERSION = '20261224-veygram-final-12';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -182,8 +182,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>Твой Veygram 👋</b>\nНомер для входа: <code>'+esc(linked.phone)+'</code>\nКод подтверждения придёт сюда.'
-  : '<b>Добро пожаловать в Veygram</b> 👋\nВыбери бесплатный номер для входа в приложение. После регистрации здесь появится твой номер.';
+  ? '<b>Твой Veygram 👋</b>\nНомер для входа: <code>'+esc(linked.phone)+'</code>\nКоды входа приходят в этот чат. Здесь можно выбрать товары для профиля и оформить заказ.'
+  : '<b>Добро пожаловать в Veygram</b> 👋\nНачни с бесплатного номера для входа в приложение. В магазине доступны номера +888, Veygram Stars и отметки профиля.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     ...menu
@@ -195,7 +195,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=async msg=>photoCard(chat,msg,SHOP_ART.catalog,
-   '🛍 <b>Магазин Veygram</b>\n<i>Выбери, что хочешь добавить в свой профиль.</i>',
+   '🛍 <b>Магазин Veygram</b>\n\nЗдесь собраны цифровые товары для аккаунта: выбери номер +888, пополни Veygram Stars или добавь отметку профиля. Нажми категорию — покажем доступные варианты и стоимость.',
    [
     [{text:'Анонимные номера',callback_data:'shop_numbers'}],
     [{text:'Veygram Stars',callback_data:'shop_stars'}],
@@ -314,7 +314,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
  if(d==='rules')return photoCard(chat,msg,SHOP_ART.rules,
- '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Главное о номерах, заказах и безопасности</i>\n\n<b>1. Бесплатный номер</b>\nПри первом запуске выбери +7, +1 или +380. Номер закрепляется за аккаунтом и показывается на главной. Это номер Veygram, не SIM-карта.\n\n<b>2. Номера +888</b>\nЭто внутренние номера для профиля. Они не принимают SMS и не подходят для входа. Наличие и условия продавец подтвердит до оплаты.\n\n<b>3. Заказы и оплата</b>\nОформление проходит через @'+esc(seller)+'. Перед оплатой уточни товар, цену и способ получения. Бот не принимает оплату автоматически.\n\n<b>4. Цифровые товары</b>\nПроверь характеристики до оплаты. После передачи цифрового товара возврат может быть ограничен применимыми правилами и законом.\n\n<b>5. Безопасность</b>\nНикому не сообщай код входа и пароль. Администратор Veygram никогда не просит код подтверждения.',
+ '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Коротко о регистрации, товарах и оплате</i>\n\n<b>1. Вход в приложение</b>\nБесплатный номер +7, +1 или +380 закрепляется за твоим аккаунтом. Коды входа приходят в этот чат.\n\n<b>2. Номера +888</b>\nЭто внутренние номера Veygram для профиля. Они не являются SIM-картами, не принимают SMS и не используются для входа. Красивые комбинации выдаются только при наличии.\n\n<b>3. Покупка</b>\nНажми «Купить» и свяжись с продавцом @'+esc(seller)+'. До оплаты согласуй итоговую цену, способ оплаты и порядок получения товара.\n\n<b>4. Выдача товара</b>\nПроверь выбранный товар и данные заказа до оплаты. Срок и способ выдачи продавец подтверждает в переписке.\n\n<b>5. Безопасность</b>\nНикому не пересылай коды входа и пароли. Команда Veygram не запрашивает код подтверждения. Не оплачивай заказ по ссылкам от посторонних лиц.',
  [[{text:'‹ Назад',callback_data:'home'}],[{text:'Открыть магазин',callback_data:'catalog'}]]);
  if(d==='shop_numbers_4'||d==='shop_numbers_7')return rouletteCard(d==='shop_numbers_4'?4:7,msg);
  if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
@@ -338,7 +338,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
  if(d==='shop_verify')return photoCard(chat,msg,SHOP_ART.verify,
  '<b>Отметки профиля</b>\nВыбери, какую отметку хочешь добавить.',
- [[{text:'Галочка · верификация · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
+ [[{text:'Галочка · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
   [{text:'Метка SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
   [{text:'Метка FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
@@ -388,7 +388,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [[{text:'Связаться с продавцом',url:sellerUrl('Мои заявки Veygram. ID '+u.id)}],[{text:'Меню',callback_data:'home'}]]);
  }
  if(d==='promo_history') { const u=await requireUser();if(!u)return; const r=await pool.query('SELECT pc.code,pr.status,pr.created_at FROM promo_redemptions pr JOIN promo_codes pc ON pc.id=pr.promo_id WHERE pr.user_id=$1 ORDER BY pr.id DESC LIMIT 20',[String(u.id)]); const statusLabel={pending:'На проверке',approved:'Одобрен',rejected:'Отклонён'}; const lines=r.rows.map(x=>x.code+' · '+(statusLabel[x.status]||x.status)+' · '+new Date(x.created_at).toLocaleString('ru-RU')); return edit(customer,chat,msg.message_id,'<b>История промокодов</b>\n'+esc(lines.join('\n')||'Пока пусто.'),[[{text:'Меню',callback_data:'home'}]]); }
- if(d==='promo'){customerStates.set(tgId,{type:'promo'});return photoCard(chat,msg,SHOP_ART.promo,'<b>🎟 Активация промокода</b>\n\nВведи свой промокод одним сообщением. Если он действителен, бот проверит срок действия и условия активации.',[[{text:'‹ Назад',callback_data:'home'}]]);}
+ if(d==='promo'){customerStates.set(tgId,{type:'promo'});return photoCard(chat,msg,SHOP_ART.promo,'<b>🎟 Промокод</b>\n\nОтправь код одним сообщением.',[[{text:'‹ Назад',callback_data:'home'}]]);}
  if(d==='support_history') {
  const u=await userByTg(tgId);
  if(!u)return edit(customer,chat,msg.message_id,'Сначала зарегистрируйся в Veygram.',[[{text:'Меню',callback_data:'home'}]]);
