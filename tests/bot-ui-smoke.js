@@ -62,8 +62,8 @@ assert.ok(!bot.includes('copy_text:') && !bot.includes('Скопировать �
 assert.ok(bot.includes("esc(linked.phone)"), 'registered home must show the actual number');
 assert.ok(bot.includes("const productArt=p=>artUrl('/bot-art/product/'+type+'/"),
   'every database product must have a SKU-specific image URL');
-assert.ok(bot.includes("await photoCard(chat,i===0?msg:null,productArt(p),caption,rows)"),
-  'each SKU must render as its own image card with its own image');
+assert.ok(bot.includes('const rows=r.rows.map(p=>{') && bot.includes('return photoCard(chat,msg,art,caption,rows)'),
+  'number catalogue must render one category card with a compact list instead of one photo per SKU');
 assert.ok(bot.includes("artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png')"),
   'product detail must reuse its matching SKU image');
 assert.ok(bot.includes("<b>Цена:</b> '+esc(priceLine)"), 'each SKU card must show its own price');
