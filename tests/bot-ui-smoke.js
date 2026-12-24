@@ -9,9 +9,9 @@ const menuStart = bot.indexOf('const menu=[');
 const menuEnd = bot.indexOf('const homeText=', menuStart);
 assert.ok(menuStart >= 0 && menuEnd > menuStart, 'customer menu must exist');
 const menu = bot.slice(menuStart, menuEnd);
-assert.ok(menu.includes('Открыть магазин'));
-assert.ok(menu.includes('🛍 Открыть магазин') && menu.includes('🎟 Промокод'), 'main menu must use clear branded action buttons');
-assert.ok(menu.includes("[{text:'🛍 Открыть магазин',callback_data:'catalog'}]"), 'shop must be the primary full-width action');
+assert.ok(menu.includes('🛍 Магазин'));
+assert.ok(menu.includes('🛍 Магазин') && menu.includes('🎟 Промокод'), 'main menu must use clear branded action buttons');
+assert.ok(menu.includes("[{text:'🛍 Магазин',callback_data:'catalog'}]"), 'shop must be the primary full-width action');
 assert.ok(menu.includes("[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]"), 'secondary actions must share a row');
 assert.ok(menu.includes('Промокод'));
 assert.ok(menu.includes('Правила'));
@@ -31,25 +31,26 @@ assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto')
 assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace the photo card in place');
 assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit the existing caption');
 assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome artwork');
-assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number button');
-assert.ok(bot.includes("text:String(linked.phone)"), 'the phone number itself must be the copy button label');
-assert.ok(!bot.includes('Скопировать номер'), 'there must be no separate copy-number button label');
-assert.ok(bot.includes('Твой номер — нажми на кнопку ниже, чтобы скопировать его.'), 'home hint must explain one-tap number copying');
-assert.ok(bot.includes('Выбери нужный раздел:'), 'shop landing page must stay concise');
+assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number action');
+assert.ok(bot.includes("📱 <b>Твой номер:</b> <code>'+esc(linked.phone)+'</code>"), 'registered phone number must be shown in the message text');
+assert.ok(bot.includes("text:'📋 Скопировать номер'"), 'copy action must have a clear label separate from the number');
+assert.ok(bot.includes('Скопировать номер'), 'copy action must be clearly labelled');
+assert.ok(bot.includes('Нажми «Скопировать номер», чтобы вставить его в приложение.'), 'home hint must explain one-tap number copying');
+assert.ok(bot.includes('Выбери, что добавить в свой профиль: номера, звёзды или отметку.'), 'shop landing page must stay concise and friendly');
 assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
 assert.ok(bot.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'), 'rules page must show the refund policy');
-assert.ok(bot.includes("'/bot-art/welcome.png'"), 'main menu must use first-party Veygram artwork');
-assert.ok(bot.includes("'/bot-art/catalog.png'"), 'catalog must use first-party Veygram artwork');
-assert.ok(bot.includes("'/bot-art/numbers.png'"), 'numbers must use first-party Veygram artwork');
-assert.ok(bot.includes("'/bot-art/stars.png'"), 'Stars must use first-party Veygram artwork');
-assert.ok(bot.includes("'/bot-art/verify.png'"), 'verification must use first-party Veygram artwork');
+assert.ok(bot.includes("'/bot-art/welcome.jpg'"), 'main menu must use generated Veygram welcome artwork');
+assert.ok(bot.includes("'/bot-art/catalog.jpg'"), 'catalog must use store artwork');
+assert.ok(bot.includes("'/bot-art/numbers.jpg'"), 'numbers must use +888 artwork');
+assert.ok(bot.includes("'/bot-art/stars.jpg'"), 'Stars must use star artwork');
+assert.ok(bot.includes("'/bot-art/verify.jpg'"), 'verification must use shield artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'), 'customer bot must not depend on third-party stock image hosts');
-assert.ok(bot.includes('ТВОЙ АККАУНТ АКТИВЕН') && bot.includes('ТВОЁ ЦИФРОВОЕ ПРОСТРАНСТВО'), 'home screen must distinguish registered and new users');
+assert.ok(bot.includes('Рады видеть тебя в <b>Veygram</b>.') && bot.includes('Добро пожаловать в <b>Veygram</b>!'), 'home screen must distinguish registered and new users');
 assert.ok(bot.includes('✓ Отметки профиля'), 'store categories must use a balanced two-column layout');
-assert.ok(bot.includes('🚀 Получить бесплатный номер'), 'new users must get a clear registration action');
+assert.ok(bot.includes('📱 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
-assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
-assert.ok(bot.includes('Не SIM-карта и не номер для приёма SMS.'), 'anonymous +888 numbers must be described accurately');
+assert.ok(bot.includes('Магазин Veygram'), 'catalog must use the branded Russian heading');
+assert.ok(bot.includes('не SIM-карта и не номер для приёма SMS'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 
 for (const value of ['100 ⭐  ·  120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
@@ -66,7 +67,7 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
 }
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
-for (const value of ['Твой номер — нажми на кнопку ниже, чтобы скопировать его.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
+for (const value of ['Нажми «Скопировать номер», чтобы вставить его в приложение.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
   'authBotUrl', 'Выбрать бесплатный номер']) {
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }

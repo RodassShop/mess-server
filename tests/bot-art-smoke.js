@@ -1,6 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const { getArt, artworkNames } = require('../bot-art');
 assert.deepEqual([...artworkNames].sort(), ['catalog','numbers','stars','verify','welcome']);
 const hashes = new Set();
@@ -15,4 +17,15 @@ for (const name of artworkNames) {
 }
 assert.equal(hashes.size, artworkNames.length, 'each Veygram category must have distinct artwork');
 assert.throws(() => getArt('unknown'), /Unknown Veygram artwork/);
-console.log('Veygram first-party PNG artwork smoke test passed.');
+const jpgHashes = new Set();
+for (const name of ['welcome','catalog','numbers','stars','verify']) {
+  const encoded = fs.readFileSync(path.join(__dirname, '..', 'bot-art-assets', name + '.jpg.b64'), 'utf8').trim();
+  const jpg = Buffer.from(encoded, 'base64');
+  assert.ok(jpg.length > 4000, name + ' JPG artwork must be non-empty');
+  assert.equal(jpg[0], 0xff, name + ' JPG start marker');
+  assert.equal(jpg[1], 0xd8, name + ' JPG signature');
+  assert.ok(jpg.includes(Buffer.from([0xff, 0xd9])), name + ' JPG end marker');
+  jpgHashes.add(crypto.createHash('sha256').update(jpg).digest('hex'));
+}
+assert.equal(jpgHashes.size, 5, 'each Veygram section must have its own artwork');
+console.log('Veygram first-party PNG/JPG artwork smoke test passed.');
