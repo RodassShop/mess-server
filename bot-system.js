@@ -223,6 +223,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(q){
  await customer('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
  const d=String(q.data||'');
+ if(!registered && ['catalog','shop_numbers_4','shop_numbers_7','shop_stars','shop_marks'].includes(d)) return requireUser();
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id);}
  if(d==='catalog')return store(msg.message_id);
  if(d==='shop_numbers_4'||d==='shop_numbers_7'){
@@ -230,12 +231,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
   const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
  return edit(customer,chat,msg.message_id,
- '<b>'+esc(label)+'</b>\nВнутренний номер Veygram. Покупка навсегда.\n\nНомер не является SIM-картой и не принимает SMS. Список номеров в магазине не показывается. Для заказа напиши продавцу.',
+ '<b>Номер Veygram '+esc(label)+'</b>\n\nВнутренний номер Veygram, закрепляется за аккаунтом навсегда. Это не SIM-карта и не номер для SMS.\n\nДля заказа нажми кнопку ниже — откроется сообщение продавцу с уже заполненными данными.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
  }
  if(d==='shop_numbers'||d==='anon')return store(msg.message_id);
  if(d==='shop_stars')return edit(customer,chat,msg.message_id,
- '<b>Звёзды Veygram</b>\nВыбери количество. Если нужен другой объём — укажи свою сумму.',
+ '<b>Звёзды Veygram</b>\n\nВыбери готовый пакет или введи собственное количество. Заказ и способ оплаты согласуются с продавцом.',
  [[{text:'1 000 звёзд',callback_data:'stars_order:1000'}],
   [{text:'10 000 звёзд',callback_data:'stars_order:10000'}],
   [{text:'50 000 звёзд',callback_data:'stars_order:50000'}],
