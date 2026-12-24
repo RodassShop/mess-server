@@ -212,8 +212,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  return null;
  };
  const products=async(type,page=0,digits=null)=>{
- const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($3::int IS NULL OR length(code)-8=$3) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8,digits]);
- const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($2::int IS NULL OR length(code)-8=$2)",[type,digits]);
+ const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($3::int IS NULL OR length(regexp_replace(title,'\\D','','g'))-3=$3) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8,digits]);
+ const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) AND ($2::int IS NULL OR length(regexp_replace(title,'\\D','','g'))-3=$2)",[type,digits]);
  const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
  const category=type==='anonymous_number'?'КОЛЛЕКЦИОННЫЕ НОМЕРА +888':type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
   const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png';
