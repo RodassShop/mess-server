@@ -37,12 +37,12 @@ assert.ok(bot.includes('Твой номер — нажми на него, что
 assert.ok(bot.includes('Выбери категорию:'), 'shop landing page must stay concise');
 assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
 assert.ok(bot.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'), 'rules page must show the refund policy');
-assert.ok(bot.includes('https://images.unsplash.com/photo-1557683316-973673baf926?auto=format'), 'main menu must use refreshed Veygram artwork');
-assert.ok(bot.includes('https://images.unsplash.com/photo-1557682250-33bd709cbe85?auto=format'), 'catalog must use refreshed matching artwork');
-assert.ok(bot.includes('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format'), 'number category must use refreshed artwork');
-assert.ok(bot.includes('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format'), 'Stars must use refreshed artwork');
-assert.ok(bot.includes('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format'), 'verification must use refreshed artwork');
-assert.ok(!bot.includes('html.kodesolution.com') && !bot.includes('nshrawards.com'), 'shop artwork must use one consistent image source');
+assert.ok(bot.includes("'/bot-art/welcome.png'"), 'main menu must use first-party Veygram artwork');
+assert.ok(bot.includes("'/bot-art/catalog.png'"), 'catalog must use first-party Veygram artwork');
+assert.ok(bot.includes("'/bot-art/numbers.png'"), 'numbers must use first-party Veygram artwork');
+assert.ok(bot.includes("'/bot-art/stars.png'"), 'Stars must use first-party Veygram artwork');
+assert.ok(bot.includes("'/bot-art/verify.png'"), 'verification must use first-party Veygram artwork');
+assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'), 'customer bot must not depend on third-party stock image hosts');
 assert.ok(bot.includes('ТВОЁ ПРОСТРАНСТВО') && bot.includes('ДОБРО ПОЖАЛОВАТЬ'), 'home screen must distinguish registered and new users');
 assert.ok(bot.includes('🚀 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
