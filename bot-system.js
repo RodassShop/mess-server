@@ -81,11 +81,11 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const SHOP_ART = {
- welcome: 'https://images.unsplash.com/photo-1614680376573-df3480f0c6ff?w=1200&h=675&fit=crop',
- catalog: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&h=675&fit=crop',
- numbers: 'https://images.unsplash.com/photo-1511702655441-7f6a3d4c6b3a?w=1200&h=675&fit=crop',
- stars: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&h=675&fit=crop',
- verify: 'https://images.unsplash.com/photo-1633265486064-086b219458ec?w=1200&h=675&fit=crop',
+ welcome: 'https://images.unsplash.com/photo-1557683316-973673baf926?w=1200&h=675&fit=crop',
+ catalog: 'https://html.kodesolution.com/2026/saasflow-html/images/background/progress5-bg1.jpg',
+ numbers: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200&h=675&fit=crop',
+ stars: 'https://nshrawards.com/assets/hero-awards-Dpnfjo2b.jpg',
+ verify: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=1200&h=675&fit=crop',
 };
 
 function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, authBotToken, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
@@ -119,13 +119,18 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  async function photoCard(chat, msg, photo, caption, keyboard) {
   const reply_markup = kb(keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
   const media = {type:'photo',media:photo,caption:veygramPremiumText(caption),parse_mode:'HTML'};
-  if (msg?.photo?.length) {
-   try { return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup}); }
-   catch (error) { console.error('Shop card media edit failed:',error.message); }
+  if (msg?.message_id) {
+   if (msg.photo?.length) {
+    try { return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup}); }
+    catch (error) { console.error('Shop card media edit failed:',error.message); }
+    try { return await customer('editMessageCaption',{chat_id:chat,message_id:msg.message_id,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup}); }
+    catch (error) { console.error('Shop card caption edit failed:',error.message); }
+   }
+   try { return await customer('editMessageText',{chat_id:chat,message_id:msg.message_id,text:veygramPremiumText(caption),parse_mode:'HTML',reply_markup}); }
+   catch (error) { console.error('Shop card text edit failed:',error.message); return null; }
   }
-  try {
-   return await customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup});
-  } catch (error) {
+  try { return await customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup}); }
+  catch (error) {
    console.error('Shop card photo delivery failed:',error.message);
    return send(customer,chat,caption,keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
   }
@@ -177,11 +182,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>Добро пожаловать в Veygram!</b> 👋\n\nТвой номер: <code>'+esc(linked.phone)+'</code>\nНажми кнопку ниже, чтобы скопировать его.\n\nРады видеть тебя снова! Здесь можно выбрать товары и активировать промокод. 💜'
+  ? '<b>Добро пожаловать в Veygram!</b> 👋\n\nТвой номер — нажми на него, чтобы скопировать:\n\nРады видеть тебя снова! Здесь можно выбрать товары и активировать промокод. 💜'
   : '<b>Добро пожаловать в Veygram!</b> 👋\n\nЧтобы начать, получи бесплатный номер в боте авторизации: +7, +1 или +380. Затем вернись сюда — и продолжим.\n\nРады знакомству! 💜';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
-    [{text:'📋 Скопировать номер',copy_text:{text:String(linked.phone)}}],
+    [{text:String(linked.phone),copy_text:{text:String(linked.phone)}}],
     ...menu
    ]);
    const auth=await authBotUrl();
@@ -194,7 +199,6 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
   [{text:'Верификация',callback_data:'shop_marks'}],
   [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'}],
-  [{text:'Правила магазина',callback_data:'rules'}],
   [{text:'‹ Главное меню',callback_data:'home'}]
   ]);
   const requireUser=async()=>{
@@ -261,14 +265,14 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
  if(d==='rules')return edit(customer,chat,msg.message_id,
- '<b>📘 ПРАВИЛА VEYGRAM</b>\n\n<b>1. Цифровые товары</b>\nНомера +888 — внутренние номера Veygram. Это не SIM-карты, они не принимают SMS. После выдачи номер закрепляется за аккаунтом навсегда.\n\n<b>2. Заказ и оплата</b>\nЗаказ оформляется через продавца @'+esc(seller)+'. До оплаты уточни наличие, итоговую стоимость и способ передачи товара. Бот не принимает оплату автоматически.\n\n<b>3. Возврат</b>\nПосле подтверждения заказа и передачи цифрового товара возврат средств не предусмотрен. До оплаты обязательно проверь товар, количество и условия заказа.\n\n<b>4. Безопасность</b>\nНе передавай никому коды входа и пароли. Оплачивай только после согласования заказа с официальным продавцом.',
+ '<b>📘 ПРАВИЛА VEYGRAM</b>\n\n<b>Покупка</b>\nВыбери товар и нажми кнопку оформления. Перед оплатой продавец подтвердит наличие, итоговую цену и способ получения. Оплата и выдача выполняются вручную через @'+esc(seller)+'.\n\n<b>Номера +888</b>\nЭто внутренние номера Veygram для профиля. Они не являются SIM-картами и не принимают SMS. Приобретённый номер закрепляется за аккаунтом навсегда.\n\n<b>Возврат и безопасность</b>\nПосле подтверждения заказа и передачи цифрового товара возврат невозможен. До оплаты проверь товар и условия. Никому не сообщай коды входа и пароли.',
  [[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  if(d==='shop_numbers_4'||d==='shop_numbers_7'){
  const digits=d==='shop_numbers_4'?4:7;
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
   const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
  return photoCard(chat,msg,SHOP_ART.numbers,
- '✦ <b>КОЛЛЕКЦИОННЫЕ НОМЕРА +888</b>\n<i>Уникальный номер для твоего Veygram-профиля</i>\n━━━━━━━━━━━━━━━━━━\n<b>'+esc(label)+'</b>\n\nВнутренний номер Veygram, который закрепляется за аккаунтом навсегда.\n<i>Не SIM-карта и не номер для приёма SMS.</i>\n\n<b>Стоимость</b>\n'+(digits===4?'100 ⭐  ·  120 ₽':'75 ⭐  ·  80 ₽')+'\n\n<i>Оформление заказа вручную через продавца.</i>\n\n<i>Важно: после подтверждения и передачи цифрового товара возврат средств не предусмотрен. Перед оплатой проверь выбранный номер и количество.</i>',
+ '✦ <b>КОЛЛЕКЦИОННЫЕ НОМЕРА +888</b>\n<i>Уникальный номер для твоего Veygram-профиля</i>\n━━━━━━━━━━━━━━━━━━\n<b>'+esc(label)+'</b>\n\nВнутренний номер Veygram, который закрепляется за аккаунтом навсегда.\n<i>Не SIM-карта и не номер для приёма SMS.</i>\n\n<b>Стоимость</b>\n'+(digits===4?'100 ⭐  ·  120 ₽':'75 ⭐  ·  80 ₽')+'\n\n<i>Оформление заказа вручную через продавца.</i>',
  [[{text:'Купить · связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
  }
  if(d==='shop_numbers'||d==='anon')return store(msg);
@@ -282,7 +286,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const amount=Number(d.split(':')[1]);
  if(![1000,10000,50000].includes(amount))return store(msg);
   const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
- return edit(customer,chat,msg.message_id,'<b>⭐ '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца.\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.\n\n<i>Важно: после подтверждения и передачи цифрового товара возврат средств не предусмотрен. Перед оплатой внимательно проверь выбранный товар и количество.</i>',
+ return photoCard(chat,msg,SHOP_ART.stars,'<b>⭐ '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\nЦена согласуется с продавцом перед оплатой. Заказ и выдача выполняются вручную.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
@@ -291,7 +295,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [[{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'},{text:'SKAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SKAM'}],
   [{text:'✓ Галочка · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
   [{text:'‹ В магазин',callback_data:'catalog'}]]);
- if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка ✓',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SKAM'?{title:'Метка SKAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';return photoCard(chat,msg,SHOP_ART.verify,'<b>⭐ '+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nДля оформления заказа напиши продавцу. Оплата и выдача согласуются вручную.\n\n<i>Важно: после подтверждения и передачи цифрового товара возврат средств не предусмотрен. Перед оплатой внимательно проверь выбранный товар и количество.</i>',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к отметкам',callback_data:'shop_marks'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка ✓',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SKAM'?{title:'Метка SKAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';return photoCard(chat,msg,SHOP_ART.verify,'<b>⭐ '+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к отметкам',callback_data:'shop_marks'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0);}
  if(d.startsWith('bproduct:')){
  const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
@@ -300,7 +304,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
  rows.push([{text:'Назад',callback_data:p.product_type==='profile_decoration'?'shop_marks':'shop_stars'}]);
  const numberInfo=p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
- return photoCard(chat,msg,p.product_type==='anonymous_number'?SHOP_ART.numbers:p.product_type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,'✦ <b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<i>Важно: после подтверждения и передачи цифрового товара возврат средств не предусмотрен. Перед оплатой проверь выбранный товар и количество.</i>\n\n<b>Доступные способы оплаты</b>\nВыбери вариант ниже. Заказ подтверждается продавцом вручную.',rows);
+ return photoCard(chat,msg,p.product_type==='anonymous_number'?SHOP_ART.numbers:p.product_type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,'✦ <b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Доступные способы оплаты</b>\nВыбери вариант ниже. Заказ подтверждается продавцом вручную.',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
