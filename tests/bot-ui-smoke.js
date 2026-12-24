@@ -13,6 +13,9 @@ assert.ok(menu.includes("[{text:'🛍 Магазин',callback_data:'catalog'},{
   'registered home must have the two agreed primary actions on one row');
 assert.ok(!menu.includes('Правила'), 'rules must not be a main-menu button');
 assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
+assert.ok(menu.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'home must expose rules clearly without crowding the primary actions');
+assert.ok(bot.includes('Твой бесплатный номер уже закреплён за аккаунтом'), 'home must show the selected free number and explain its use');
+assert.ok(bot.includes('copy_text:{text:String(linked.phone)}'), 'home must provide one-tap copy for the selected number');
 
 const storeStart = bot.indexOf('const store=async msg=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
