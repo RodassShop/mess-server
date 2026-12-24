@@ -55,10 +55,11 @@ assert.ok(bot.includes("callback_data:'bproduct:'+p.code"), 'SKU card must open 
 assert.ok(bot.includes("text:'Купить · связаться с продавцом'") || bot.includes("text:'Связаться с продавцом'"),
   'purchase flow must lead to the seller');
 
-assert.ok(server.includes('botArt.getProductArt'), 'server must render generated product artwork');
-assert.ok(server.includes('productArtMatch') && server.includes('botArt.getProductArt'), 'server must expose product artwork route');
-assert.ok(art.includes('function getProductArt(kind,code)'), 'art renderer must generate a stable image per SKU');
-assert.ok(art.includes('cache.set(key,render(artKind,String(code)))'), 'product artwork must be cached by SKU');
+assert.ok(server.includes('await productArt.getProductArt'), 'server must render high-resolution vector product artwork');
+assert.ok(server.includes('productArtMatch') && server.includes('await productArt.getProductArt'), 'server must expose the product artwork route');
+assert.ok(art.includes('function getProductArt(kind,code)'), 'legacy art renderer remains available');
+assert.ok(productArt.includes('sharp(Buffer.from(makeSvg(type, code)))'), 'product renderer must rasterize crisp SVG artwork');
+assert.ok(productArt.includes('cache.set(key'), 'product artwork must be cached by SKU');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
   'bot must not depend on third-party stock image hosts');
 
