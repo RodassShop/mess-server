@@ -46,6 +46,9 @@ async function verifyProductArt() {
     assert.equal(await getProductArt(type, code), png, code + ' should use cached artwork');
   }
   assert.equal(hashes.size, cases.length, 'each product must have distinct artwork');
+  const numberCover = await getCoverArt('numbers');
+  assert.ok(numberCover.length > 10000, 'number category cover must render both 4- and 7-digit options');
+
   await assert.rejects(() => getProductArt('unknown','bad'), /Unknown Veygram product artwork/);
 }
 verifyProductArt().then(() => console.log('Veygram first-party PNG/JPG and vector product artwork smoke tests passed.'))
