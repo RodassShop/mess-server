@@ -4,8 +4,12 @@ const { Pool } = require('pg');
 const shop = require('./shop');
 const settings = require('./settings');
 
-const { BOT_TOKEN, TG_API = 'https://api.telegram.org', PORT = 8080,
+const { TG_API = 'https://api.telegram.org', PORT = 8080,
   DATA_FILE = './data.json', WEBHOOK_SECRET = crypto.randomBytes(12).toString('hex') } = process.env;
+// One Telegram bot serves both Veygram login and the customer-facing shop.
+// Accept either existing Render variable, but use one canonical token everywhere.
+const BOT_TOKEN = process.env.BOT_TOKEN || process.env.VEYGRAM_BOT_TOKEN;
+const VEYGRAM_BOT_TOKEN = BOT_TOKEN;
 const PUBLIC_URL = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
 
 const pool = new Pool({
@@ -16,10 +20,8 @@ const pool = new Pool({
 });
 pool.on('error', e => console.error('PostgreSQL pool error:', e.message));
 
-// Separate product bots: customer-facing Veygram Bot and owner-only Veygram Admin.
+// Customer shop and login share one Telegram bot/token/webhook. Admin remains separate.
 const { createBotHandlers } = require('./bot-system');
-const VEYGRAM_BOT_TOKEN = process.env.VEYGRAM_BOT_TOKEN;
-const VEYGRAM_BOT_WEBHOOK_SECRET = process.env.VEYGRAM_BOT_WEBHOOK_SECRET || crypto.randomBytes(24).toString('hex');
 const veygramBots = createBotHandlers(pool, {
   customerToken: VEYGRAM_BOT_TOKEN,
   adminToken: process.env.ADMIN_BOT_TOKEN,
@@ -471,6 +473,32 @@ async function onUpdate(up) {
   return showNumber(m.chat.id, u);
 }
 
+// Route updates from the single Veygram bot to the correct feature handler.
+async function dispatchVeygramUpdate(up) {
+  const callback = up && up.callback_query;
+  if (callback) {
+    // Country selection belongs to login onboarding; all shop/menu callbacks
+    // belong to the customer bot handler.
+    if (/^p:(?:1|7|380)$/.test(callback.data || '')) return onUpdate(up);
+    return veygramBots.onCustomer(up);
+  }
+
+  const message = up && up.message;
+  const from = message && message.from;
+  if (!from) return;
+
+  // A user who already received a Veygram login number should see the shop
+  // home on /start and have all subsequent messages handled by the customer bot.
+  const linked = await pool.query(
+    'SELECT 1 FROM user_phones WHERE user_id=$1 LIMIT 1',
+    [String(from.id)]
+  );
+  if (linked.rowCount) return veygramBots.onCustomer(up);
+
+  // New users (without a Veygram phone) stay in the free-number onboarding flow.
+  return onUpdate(up);
+}
+
 // ---- HTTP
 const json = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
   'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization' }); res.end(JSON.stringify(obj)); };
@@ -501,17 +529,10 @@ const server = http.createServer(async (req, res) => {
       await processTelegramUpdate('admin', up, veygramBots.onAdmin);
       return json(res, 200, { ok: true });
     }
-    if (req.method === 'POST' && url === '/tg-veygram/' + VEYGRAM_BOT_WEBHOOK_SECRET) {
-      if (req.headers['x-telegram-bot-api-secret-token'] !== VEYGRAM_BOT_WEBHOOK_SECRET)
-        return json(res, 403, {});
-      const up = await readBody(req);
-      await processTelegramUpdate('veygram-customer', up, veygramBots.onCustomer);
-      return json(res, 200, { ok: true });
-    }
     if (req.method === 'POST' && url === '/tg/' + WEBHOOK_SECRET) {
       if (req.headers['x-telegram-bot-api-secret-token'] !== WEBHOOK_SECRET) return json(res, 403, {});
       const up = await readBody(req);
-      await processTelegramUpdate('main', up, onUpdate);
+      await processTelegramUpdate('veygram-shared', up, dispatchVeygramUpdate);
       return json(res, 200, { ok: true });
     }
     if (limited(ip)) return json(res, 429, { error: 'Слишком много запросов, подождите минуту.' });
@@ -892,22 +913,14 @@ async function startServer() {
     console.log('Veygram Admin webhook', JSON.stringify(r));
   } else console.log('Admin bot not configured: check ADMIN_BOT_TOKEN, ADMIN_ID, PUBLIC_URL');
 
-  if (VEYGRAM_BOT_TOKEN && PUBLIC_URL) {
-    const r = await fetch(TG_API + '/bot' + VEYGRAM_BOT_TOKEN + '/setWebhook', {
-      method: 'POST', headers: {'content-type':'application/json'},
-      body: JSON.stringify({
-        url: PUBLIC_URL + '/tg-veygram/' + VEYGRAM_BOT_WEBHOOK_SECRET,
-        secret_token: VEYGRAM_BOT_WEBHOOK_SECRET,
-        allowed_updates: ['message', 'callback_query']
-      })
-    }).then(x => x.json()).catch(e => ({error:e.message}));
-    console.log('Veygram Bot webhook', JSON.stringify(r));
-  } else console.log('Veygram Bot not configured: set VEYGRAM_BOT_TOKEN and PUBLIC_URL');
-
   if (BOT_TOKEN && PUBLIC_URL) {
-    const r = await tg('setWebhook', { url: `${PUBLIC_URL}/tg/${WEBHOOK_SECRET}`, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] }).catch(e => ({ error: e.message }));
-    console.log('webhook', JSON.stringify(r));
-  } else console.log('BOT_TOKEN или PUBLIC_URL не заданы: бот не подключён');
+    const r = await tg('setWebhook', {
+      url: `${PUBLIC_URL}/tg/${WEBHOOK_SECRET}`,
+      secret_token: WEBHOOK_SECRET,
+      allowed_updates: ['message', 'callback_query']
+    }).catch(e => ({ error: e.message }));
+    console.log('Veygram shared login/shop webhook', JSON.stringify(r));
+  } else console.log('Veygram bot not configured: set BOT_TOKEN or VEYGRAM_BOT_TOKEN and PUBLIC_URL');
   });
 }
 
