@@ -534,15 +534,9 @@ const server = http.createServer(async (req, res) => {
         if (!['welcome','catalog','numbers','stars','verify'].includes(name)) {
           return json(res, 404, { error: 'Изображение не найдено.' });
         }
-        let image = botArtCache.get(name);
-        if (!image) {
-          const encoded = fs.readFileSync(__dirname + '/bot-art-assets/' + name + '.jpg.b64', 'utf8').trim();
-          image = Buffer.from(encoded, 'base64');
-          if (image[0] !== 0xff || image[1] !== 0xd8) throw new Error('Invalid Veygram JPG artwork');
-          botArtCache.set(name, image);
-        }
+        const image = await productArt.getCoverArt(name);
         res.writeHead(200, {
-          'content-type': 'image/jpeg',
+          'content-type': 'image/png',
           'content-length': image.length,
           'cache-control': 'public, max-age=86400'
         });
