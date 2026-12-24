@@ -369,7 +369,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)
  return send(customer,chat,'Укажи целое число от 1 до 1 000 000 000.',[[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
   const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';
- return send(customer,chat,'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',
+ return photoCard(chat,null,artUrl('/bot-art/product/stars/STARS_'+amount+'.png'),'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
  }
  if(state?.type==='promo'){
