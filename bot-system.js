@@ -176,7 +176,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const paymentLabel = currency => currency==='RUB'?'₽':currency==='XTR'?'Telegram Stars':currency==='TON'?'TON':'(способ оплаты)';
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
- const menu=[\n  [{text:'🛍 Магазин',callback_data:'catalog'}],\n  [{text:'🎟 Промокод',callback_data:'promo'}],\n  [{text:'📘 Правила Veygram',callback_data:'rules'}],\n  ];
+ const menu=[
+  [{text:'🛍 Магазин',callback_data:'catalog'}],
+  [{text:'🎟 Промокод',callback_data:'promo'}],
+  [{text:'📘 Правила Veygram',callback_data:'rules'}],
+  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
   ? '<b>ТВОЙ VEYGRAM</b> 👋\\n\\nТвой аккаунт активен.\\nНомер для входа: <code>'+esc(linked.phone)+'</code>\\n\\n━━━━━━━━━━━━━━\\n\\n🛍 <b>Магазин</b> — номера +888 и цифровые товары.\\n⭐ <b>Veygram Stars</b> — пополнение звёзд.\\n✨ <b>Оформление</b> — отметки для профиля.\\n\\nВыбери нужный раздел ниже.'
@@ -362,7 +366,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!curr.length)return send(customer,chat,'Способы оплаты для этого товара пока не настроены.');
  const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
  rows.push([{text:'‹ Назад к товару',callback_data:'bproduct:'+p.code+':'+(Number(a[2])||'')}]);
- return send(customer,chat,'<b>Оформление заказа</b>\n<i>'+esc(p.title)+'</i>\n\nВыбери удобный способ оплаты. После подтверждения заявка будет передана продавцу.',rows);
+ return photoCard(chat,msg,artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png'),'<b>ОФОРМЛЕНИЕ ЗАКАЗА</b>\n\n'+esc(p.title)+'\n\nВыбери способ оплаты. После выбора бот сохранит его в заявке и автоматически добавит в сообщение продавцу.',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
