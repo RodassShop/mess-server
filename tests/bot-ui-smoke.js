@@ -35,7 +35,7 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
   "callback_data: 'p:380'", "prefix === '380'"]) {
   assert.ok(server.includes(value), 'missing onboarding option: ' + value);
 }
-assert.ok(server.includes('380\\\\d{9}'), '+380 numbers must pass validation');
+assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
 for (const value of ['⭐ VEYGRAM', '⭐ Добро пожаловать в Veygram!', 'getVeygramUsername', "source='veygram_marketplace'",
   'Telegram username:', 'authBotUrl', 'Выбрать бесплатный номер']) {
