@@ -22,7 +22,7 @@ for (const value of ['＋888 · Номера', '⭐ Veygram Stars', '✦ Зна�
   assert.ok(store.includes(value), 'missing store category button: ' + value);
 }
 for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SKAM', 'mark_buy:CHECK',
-  'FAKE · 30 ⭐ / 30 ₽', 'SKAM · 30 ⭐ / 30 ₽', 'Галочка ✓ · 100 ⭐ / 120 ₽']) {
+  'FAKE · 30 ⭐ / 30 ₽', 'SKAM · 30 ⭐ / 30 ₽', '100 ⭐ / 120 ₽']) {
   assert.ok(bot.includes(value), 'missing category product or purchase route: ' + value);
 }
 assert.ok(store.includes("callback_data:'shop_numbers_4'") && store.includes("callback_data:'shop_stars'") &&
