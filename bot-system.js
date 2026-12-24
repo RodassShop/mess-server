@@ -292,7 +292,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d.startsWith('stars_order:')){
  const amount=Number(d.split(':')[1]);
  if(![1000,10000,50000].includes(amount))return store(msg);
-  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
+  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';
  return photoCard(chat,msg,SHOP_ART.stars,'<b>'+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\nЦена согласуется с продавцом перед оплатой. Заказ и выдача выполняются вручную.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
@@ -303,7 +303,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
   [{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
- if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Верификация',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png','<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Верификация',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';return photoCard(chat,msg,ART_BASE_URL+'/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png','<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0);}
  if(d.startsWith('bproduct:')){
  const r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[d.slice(9)]);
@@ -364,7 +364,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const amount=Number(text.replace(/[\s,_]/g,''));
  if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000)
  return send(customer,chat,'Укажи целое число от 1 до 1 000 000 000.',[[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
-  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
+  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';
  return send(customer,chat,'<b>⭐ Заказ: '+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\n<b>Цена:</b> уточняется у продавца. Проверь данные и отправь сообщение продавцу.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к звёздам',callback_data:'shop_stars'}]]);
  }
