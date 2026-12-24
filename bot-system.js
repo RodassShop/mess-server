@@ -178,6 +178,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const chat=msg.chat.id,tgId=String(from.id);
  const seller=settings.get('seller');
  const sellerUrl = text => 'https://t.me/'+seller+'?text='+encodeURIComponent(text);
+ const sellerContactText = (productTitle, paymentMethod='(способ оплаты)') => 'Здравствуйте, хочу приобрести: '+productTitle+'\n\nЮз Veygram: \nЮз тг: '+(from.username?'@'+from.username:'(не указан)')+'\nОплата: '+paymentMethod;
+ const paymentLabel = currency => currency==='RUB'?'₽':currency==='XTR'?'Telegram Stars':currency==='TON'?'TON':'(способ оплаты)';
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
@@ -260,7 +262,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
  };
  const showRequest=async r=>{
-  const note='Здравствуйте! Хочу купить в Veygram.\nТовар: '+r.title+'\nСумма: '+priceText(r.total,r.currency)+'\nЗаявка: #'+r.id+'\n'+await orderIdentity(linked,from);
+  const note=sellerContactText(r.title,paymentLabel(r.currency));
  if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
  return send(customer,chat,'<b>Заявка #'+r.id+' создана.</b>\n'+esc(r.title)+'\nК оплате: <b>'+esc(priceText(r.total,r.currency))+'</b>\n\nОстался последний шаг — согласовать оплату и получение с продавцом @'+esc(seller)+'. Бот не показывает реквизиты и не принимает оплату автоматически.',
  [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Меню',callback_data:'home'}]]);
@@ -289,7 +291,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d.startsWith('stars_order:')){
  const amount=Number(d.split(':')[1]);
  if(![1000,10000,50000].includes(amount))return store(msg);
-  const note='Здравствуйте! Хочу заказать '+amount.toLocaleString('ru-RU')+' звёзд Veygram.\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';
+  const note=sellerContactText(amount.toLocaleString('ru-RU')+' звёзд Veygram');
  return photoCard(chat,msg,artUrl('/bot-art/product/stars/STARS_'+amount+'.png'),'<b>'+amount.toLocaleString('ru-RU')+' звёзд Veygram</b>\n\nЦена согласуется с продавцом перед оплатой. Заказ и выдача выполняются вручную.',
  [[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад',callback_data:'shop_stars'}]]);
  }
@@ -300,7 +302,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
   [{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
- if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note=sellerContactText(item.title);return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
  const productParts=d.split(':');
