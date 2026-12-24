@@ -13,7 +13,7 @@ assert.ok(menu.includes('Магазин'));
 assert.ok(menu.includes('Промокод'));
 assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
 
-const storeStart = bot.indexOf('const store=id=>');
+const storeStart = bot.indexOf('const store=msg=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
 const store = bot.slice(storeStart, storeEnd);
 for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_marks',
@@ -21,6 +21,9 @@ for (const value of ['shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'shop_mar
   assert.ok(store.includes(value), 'missing store item: ' + value);
 }
 assert.ok(!store.includes('shop_names') && !store.includes('Юзернеймы'));
+assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
+assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
+assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace the photo card in place');
 
 for (const value of ['100 ⭐ / 120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
   '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
