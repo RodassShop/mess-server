@@ -81,8 +81,8 @@ assert.ok(bot.includes("if(d.startsWith('roulette_spin:'))") &&
   bot.includes('ORDER BY random() LIMIT 1') &&
   bot.includes('Крутить ещё') && bot.includes('Купить этот номер'),
   'roulette must select a real available number and offer purchase or another spin');
-assert.ok(bot.includes("k.match(/^ANON_(888\\d{4}|888\\d{7})$/)") &&
-  bot.includes("numberValue = numberMatch ? '+' + numberMatch[1] : '+888'"),
+assert.ok(productArt.includes("k.match(/^ANON_(888\\d{4}|888\\d{7})$/)") &&
+  productArt.includes("numberValue = numberMatch ? '+' + numberMatch[1] : '+888'"),
   'number artwork must display the exact 4- or 7-digit combination');
 
 assert.ok(bot.includes("customerStates.set(tgId,{type:'promo',messageId:msg.message_id})") &&
