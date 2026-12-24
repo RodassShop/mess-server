@@ -173,7 +173,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const seller=settings.get('seller');
  const sellerUrl = text => 'https://t.me/'+seller+'?text='+encodeURIComponent(text);
  const sellerContactText = (productTitle, paymentMethod='(не выбран)') => 'Здравствуйте, хочу приобрести: '+productTitle+'\n\nЮз Veygram: (укажу сам)\nЮз Telegram: '+(from.username?'@'+from.username:'(не указан)')+'\nОплата: '+paymentMethod;
- const paymentLabel = currency => currency==='RUB'?'₽':currency==='XTR'?'Telegram Stars':currency==='TON'?'TON':'(способ оплаты)';
+ const paymentLabel = currency => currency==='RUB'?'Рубли (₽)':currency==='XTR'?'Telegram Stars':currency==='TON'?'TON':'(способ оплаты)';
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
