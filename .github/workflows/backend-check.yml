@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - veygram-backend-integration
+      - finish-veygram-bot-end-to-end
   pull_request:
     branches:
       - main
