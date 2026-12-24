@@ -81,10 +81,11 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const SHOP_ART = {
- catalog: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200&h=675&fit=crop',
- numbers: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=675&fit=crop',
+ welcome: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200&h=675&fit=crop',
+ catalog: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=675&fit=crop',
+ numbers: 'https://images.unsplash.com/photo-1511702655441-7f6a3d4c6b3a?w=1200&h=675&fit=crop',
  stars: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&h=675&fit=crop',
- verify: 'https://images.unsplash.com/photo-1557683316-973673baf926?w=1200&h=675&fit=crop',
+ verify: 'https://images.unsplash.com/photo-1556075798-4825dfaaf498?w=1200&h=675&fit=crop',
 };
 
 function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, authBotToken, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
