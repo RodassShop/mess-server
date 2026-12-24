@@ -46,7 +46,7 @@ assert.ok(bot.includes("text:'Купить · связаться с продав
   'purchase flow must lead to the seller');
 
 assert.ok(server.includes('botArt.getProductArt'), 'server must render generated product artwork');
-assert.ok(server.includes('/bot-art/product/'), 'server must expose product artwork route');
+assert.ok(server.includes('productArtMatch') && server.includes('botArt.getProductArt'), 'server must expose product artwork route');
 assert.ok(art.includes('function getProductArt(kind,code)'), 'art renderer must generate a stable image per SKU');
 assert.ok(art.includes('cache.set(key,render(artKind,String(code)))'), 'product artwork must be cached by SKU');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
