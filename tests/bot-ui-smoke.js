@@ -49,7 +49,7 @@ assert.ok(bot.includes('Рады видеть тебя в <b>Veygram</b>.') && b
 assert.ok(bot.includes('✓ Отметки профиля'), 'store categories must use a balanced two-column layout');
 assert.ok(bot.includes('📱 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
-assert.ok(bot.includes('МАГАЗИН VEYGRAM'), 'catalog must use the branded Russian heading');
+assert.ok(bot.includes('Магазин Veygram'), 'catalog must use the branded Russian heading');
 assert.ok(bot.includes('Не SIM-карта и не номер для приёма SMS.'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 
