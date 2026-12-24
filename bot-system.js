@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-premium-13';
+const ART_VERSION = '20261225-veygram-refresh-14';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -172,18 +172,15 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const chat=msg.chat.id,tgId=String(from.id);
  const seller=settings.get('seller');
  const sellerUrl = text => 'https://t.me/'+seller+'?text='+encodeURIComponent(text);
- const sellerContactText = (productTitle, paymentMethod='(укажу способ оплаты)') => 'Здравствуйте, хочу приобрести: '+productTitle+'\n\nЮз Veygram: (укажу сам)\nЮз Telegram: '+(from.username?'@'+from.username:'(не указан)')+'\nОплата: '+paymentMethod;
+ const sellerContactText = (productTitle, paymentMethod='(не выбран)') => 'Здравствуйте, хочу приобрести: '+productTitle+'\n\nЮз Veygram: (укажу сам)\nЮз Telegram: '+(from.username?'@'+from.username:'(не указан)')+'\nОплата: '+paymentMethod;
  const paymentLabel = currency => currency==='RUB'?'₽':currency==='XTR'?'Telegram Stars':currency==='TON'?'TON':'(способ оплаты)';
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
- const menu=[
- [{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],
- [{text:'📘 Правила Veygram',callback_data:'rules'}],
- ];
+ const menu=[\n  [{text:'🛍 Магазин',callback_data:'catalog'}],\n  [{text:'🎟 Промокод',callback_data:'promo'}],\n  [{text:'📘 Правила Veygram',callback_data:'rules'}],\n  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>Твой Veygram 👋</b>\nНомер для входа: <code>'+esc(linked.phone)+'</code>\n<i>Твой аккаунт — твоя цифровая территория.</i>\nВыбирай редкие номера +888, заказывай Veygram Stars и оформляй стиль профиля в одном месте.'
-  : '<b>Добро пожаловать в Veygram</b> 👋\nТвой цифровой профиль начинается здесь. Получи бесплатный номер для входа, а затем загляни в магазин за редкими +888, Veygram Stars и оформлением профиля.';
+  ? '<b>ТВОЙ VEYGRAM</b> 👋\\n\\nТвой аккаунт активен.\\nНомер для входа: <code>'+esc(linked.phone)+'</code>\\n\\n━━━━━━━━━━━━━━\\n\\n🛍 <b>Магазин</b> — номера +888 и цифровые товары.\\n⭐ <b>Veygram Stars</b> — пополнение звёзд.\\n✨ <b>Оформление</b> — отметки для профиля.\\n\\nВыбери нужный раздел ниже.'
+  : '<b>ДОБРО ПОЖАЛОВАТЬ В VEYGRAM</b> 👋\\n\\nТвой цифровой профиль начинается здесь.\\nПолучи бесплатный номер для входа, а затем открой магазин Veygram.\\n\\n━━━━━━━━━━━━━━\\n\\n🛍 Уникальные номера +888\\n⭐ Veygram Stars\\n✨ Оформление профиля\\n\\nВыбери раздел ниже.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     ...menu
@@ -243,17 +240,14 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   if(!picked.rowCount)return edit(customer,chat,cardMsg.message_id,'Свободные номера временно закончились. Попробуй ещё раз позже.',[[{text:'‹ Назад',callback_data:'shop_numbers'}]]);
   const p=picked.rows[0];
   const suffix=p.title.replace(/\D/g,'').slice(3);
-  const rolling=async value=>edit(customer,chat,cardMsg.message_id,
-   '<b>ПОДБИРАЕМ ТВОЙ НОМЕР</b>\n\n<code>+888 '+value+'</code>\n\n<i>Проверяем доступность комбинации…</i>',
-   [[{text:'⏳ Крутим…',callback_data:'roulette_spin:'+digits}]]);
+  const rolling=async value=>photoCard(chat,cardMsg,artUrl('/bot-art/product/anonymous_number/ANON_888'+value+'.png'),'<b>РУЛЕТКА VEYGRAM</b>\\n\\nПодбираем свободную комбинацию…',[[{text:'🎰 Крутим…',callback_data:'roulette_spin:'+digits}]]);
   for(let i=0;i<5;i++){
    const fake=String(crypto.randomInt(0,10**digits)).padStart(digits,'0');
    await rolling(fake);
    await new Promise(resolve=>setTimeout(resolve,130+i*35));
   }
   const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k)).join(' / ');
-  return edit(customer,chat,cardMsg.message_id,
-   '<b>ТВОЯ КОМБИНАЦИЯ</b>\n\n<code>+888 '+suffix+'</code>\n\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\n\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
+  return photoCard(chat,cardMsg,artUrl('/bot-art/product/anonymous_number/ANON_888'+suffix+'.png'),'<b>ТВОЯ КОМБИНАЦИЯ</b>\n\n<code>+888 '+suffix+'</code>\n\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\n\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
    [[{text:'🛒 Купить этот номер',callback_data:'bproduct:'+p.code+':'+digits}],
     [{text:'🎰 Крутить ещё',callback_data:'roulette_spin:'+digits}],
     [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}]]);
@@ -298,14 +292,14 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(x.quantity_available!==null&&x.quantity_available<1)throw new Error('Товар закончился.');
  if(x.quantity_available!==null)await c.query('UPDATE bot_products SET quantity_available=quantity_available-1,updated_at=NOW() WHERE code=$1',[x.code]);
  const z=await c.query("INSERT INTO bot_purchase_requests(user_id,telegram_id,product_code,product_type,product_title,quantity,payment_method,unit_price,total,status,seller_username) VALUES($1,$2,$3,$4,$5,1,$6,$7,$7,'contact_pending',$8) RETURNING id",[String(linked.id),tgId,x.code,x.product_type,x.title,currency,price,seller]);
- await c.query('COMMIT');return {id:z.rows[0].id,title:x.title,total:Number(price),currency};
+ await c.query('COMMIT');return {id:z.rows[0].id,title:x.title,total:Number(price),currency,code:x.code,product_type:x.product_type};
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
  };
  const showRequest=async r=>{
-  const note=sellerContactText(r.title);
- if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
- return send(customer,chat,'<b>Заказ #'+r.id+' оформлен</b>\n'+esc(r.title)+'\n\n<b>К оплате: '+esc(priceText(r.total,r.currency))+'</b>\n\nОсталось согласовать оплату и получение с продавцом @'+esc(seller)+'. Оплата проходит напрямую с продавцом — бот не хранит платёжные данные.',
- [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Меню',callback_data:'home'}]]);
+   const note=sellerContactText(r.title,paymentLabel(r.currency));
+  if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
+  return photoCard(chat,msg,artUrl('/bot-art/product/'+r.product_type+'/'+encodeURIComponent(r.code)+'.png'),'<b>ЗАКАЗ #'+r.id+' ОФОРМЛЕН</b>\\n\\n'+esc(r.title)+'\\n\\n<b>К оплате:</b> '+esc(priceText(r.total,r.currency))+'\\n<b>Способ оплаты:</b> '+esc(paymentLabel(r.currency))+'\\n\\nНапиши продавцу — данные заказа и выбранная оплата уже будут в сообщении. Оплата проходит напрямую с продавцом.',
+  [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'‹ В магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  };
  if(q){
  await customer('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
