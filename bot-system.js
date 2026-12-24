@@ -82,11 +82,11 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
 const SHOP_ART = {
- welcome: ART_BASE_URL + '/bot-art/welcome.png',
- catalog: ART_BASE_URL + '/bot-art/catalog.png',
- numbers: ART_BASE_URL + '/bot-art/numbers.png',
- stars: ART_BASE_URL + '/bot-art/stars.png',
- verify: ART_BASE_URL + '/bot-art/verify.png',
+ welcome: ART_BASE_URL + '/bot-art/welcome.jpg',
+ catalog: ART_BASE_URL + '/bot-art/catalog.jpg',
+ numbers: ART_BASE_URL + '/bot-art/numbers.jpg',
+ stars: ART_BASE_URL + '/bot-art/stars.jpg',
+ verify: ART_BASE_URL + '/bot-art/verify.jpg',
 };
 
 function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, authBotToken, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
@@ -177,26 +177,26 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
- [{text:'🛍 Открыть магазин',callback_data:'catalog'}],
+ [{text:'🛍 Магазин',callback_data:'catalog'}],
  [{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>VEYGRAM</b>\n<i>ТВОЙ АККАУНТ АКТИВЕН</i>\n\nТвой номер — нажми на кнопку ниже, чтобы скопировать его.\n\nОткрой магазин, чтобы выбрать номер +888, звёзды или отметку профиля.'
-  : '<b>VEYGRAM</b>\n<i>ТВОЁ ЦИФРОВОЕ ПРОСТРАНСТВО</i>\n\nНачни с бесплатного номера. Выбери код страны <b>+7, +1 или +380</b> в боте авторизации — и возвращайся сюда.\n\nЗдесь тебя ждут магазин Veygram и промокоды.';
+  ? '<b>Привет! 👋</b>\nРады видеть тебя в <b>Veygram</b>.\n\n📱 <b>Твой номер:</b> <code>'+esc(linked.phone)+'</code>\n\nНажми «Скопировать номер», чтобы вставить его в приложение. А в магазине тебя ждут коллекционные +888, звёзды и отметки профиля.'
+  : '<b>Привет! 👋</b>\nДобро пожаловать в <b>Veygram</b>!\n\nПолучи бесплатный номер, войди в приложение и возвращайся за покупками и бонусами.\n\nВыбери <b>+7, +1 или +380</b> в боте авторизации — это займёт всего минуту.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
-    [{text:String(linked.phone),copy_text:{text:String(linked.phone)}}],
+    [{text:'📋 Скопировать номер',copy_text:{text:String(linked.phone)}}],
     ...menu
    ]);
    const auth=await authBotUrl();
    const rows=auth
-    ? [[{text:'🚀 Получить бесплатный номер',url:auth}],[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]]
+    ? [[{text:'📱 Получить бесплатный номер',url:auth}],[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]]
     : [[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]];
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=msg=>photoCard(chat,msg,SHOP_ART.catalog,
-  '🛍 <b>МАГАЗИН VEYGRAM</b>\nЦифровые товары для твоего профиля.\n\nВыбери нужный раздел:',
+  '🛍 <b>Магазин Veygram</b>\nВыбери, что добавить в свой профиль: номера, звёзды или отметку. Подробности и стоимость покажем внутри категории.',
   [
   [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
   [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'},{text:'✓ Отметки профиля',callback_data:'shop_marks'}],
@@ -273,12 +273,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const label='+888 · '+digits+(digits===4?' цифры':' цифр');
   const note='Здравствуйте! Хочу купить внутренний номер Veygram '+label+'.\nПокупка навсегда.\nКоличество: 1.\n'+await orderIdentity(linked,from)+'\nСпособ оплаты: [указать способ оплаты]';
  return photoCard(chat,msg,SHOP_ART.numbers,
- '✦ <b>КОЛЛЕКЦИОННЫЕ НОМЕРА +888</b>\n<i>Уникальный номер для твоего Veygram-профиля</i>\n━━━━━━━━━━━━━━━━━━\n<b>'+esc(label)+'</b>\n\nВнутренний номер Veygram, который закрепляется за аккаунтом навсегда.\n<i>Не SIM-карта и не номер для приёма SMS.</i>\n\n<b>Стоимость</b>\n'+(digits===4?'100 ⭐  ·  120 ₽':'75 ⭐  ·  80 ₽')+'\n\n<i>Оформление заказа вручную через продавца.</i>',
+ '👑 <b>ТВОЙ НОМЕР +888</b>\n<i>Коллекционный номер для Veygram-профиля</i>\n\n<b>'+esc(label)+'</b> — закрепляется за аккаунтом навсегда. Это внутренний номер Veygram, не SIM-карта и не номер для приёма SMS.\n\n<b>Стоимость</b>\n'+(digits===4?'100 ⭐  ·  120 ₽':'75 ⭐  ·  80 ₽')+'\n\n<i>Оформление заказа вручную через продавца.</i>',
  [[{text:'Купить · связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
  }
  if(d==='shop_numbers'||d==='anon')return store(msg);
  if(d==='shop_stars')return photoCard(chat,msg,SHOP_ART.stars,
- '⭐ <b>ЗВЁЗДЫ VEYGRAM</b>\n<i>Выбери удобный объём пополнения</i>\n━━━━━━━━━━━━━━━━━━\nНужно больше возможностей? Выбери готовый пакет или укажи собственное количество.\n\nПосле выбора мы подготовим заявку, а продавец подтвердит цену и способ оплаты до оформления.',
+ '⭐ <b>Звёзды Veygram</b>\nДобавь звёзд к своему аккаунту. Выбери пакет ниже или укажи своё количество — продавец подтвердит цену и способ оплаты до оформления.',
  [[{text:'1 000 ⭐',callback_data:'stars_order:1000'},{text:'10 000 ⭐',callback_data:'stars_order:10000'}],
   [{text:'50 000 ⭐',callback_data:'stars_order:50000'}],
   [{text:'Другое количество',callback_data:'stars_custom'}],
@@ -292,7 +292,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
  if(d==='shop_marks')return photoCard(chat,msg,SHOP_ART.verify,
- '✦ <b>ВЕРИФИКАЦИЯ VEYGRAM</b>\n<i>Подчеркни стиль своего профиля</i>\n━━━━━━━━━━━━━━━━━━\nЗдесь собраны специальные отметки Veygram. Выбери вариант, который хочешь добавить к оформлению профиля.\n\n<b>FAKE</b>\n30 ⭐  ·  30 ₽\n\n<b>SKAM</b>\n30 ⭐  ·  30 ₽\n\n<b>✓ Галочка</b>\n100 ⭐  ·  120 ₽\n\n<i>Оформление и выдача — вручную через продавца.</i>',
+ '✨ <b>Отметки профиля</b>\nДобавь профилю характерную деталь. Выбирай одну из трёх отметок — стоимость указана сразу.\n\n<b>FAKE</b>\n30 ⭐  ·  30 ₽\n\n<b>SKAM</b>\n30 ⭐  ·  30 ₽\n\n<b>✓ Галочка</b>\n100 ⭐  ·  120 ₽\n\n<i>Оформление и выдача — вручную через продавца.</i>',
  [[{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'},{text:'SKAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SKAM'}],
   [{text:'✓ Галочка · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
   [{text:'‹ В магазин',callback_data:'catalog'}]]);
