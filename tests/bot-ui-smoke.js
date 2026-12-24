@@ -93,7 +93,9 @@ for (const value of ['FAKE', 'SCAM', '30 ⭐ / 30 ₽',
 assert.ok(bot.includes('не SIM-карта и не номер для получения SMS'),
   '+888 must be described as internal Veygram numbers, not SIMs');
 assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller checkout must not contain a username placeholder');
-assert.ok(bot.includes('getVeygramUsername(user.id)') && bot.includes('Veygram ID:') && bot.includes('Telegram ID:') && bot.includes('Telegram username:'), 'seller message must separate Veygram identity from Telegram identity');
+assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='(способ оплаты)')") && bot.includes("Юз Veygram: \\nЮз тг:") && bot.includes("Оплата: '+paymentMethod"), 'seller contact text must use the requested buyer-fillable Veygram username and payment fields');
+assert.ok(bot.includes("from.username?'@'+from.username:'(не указан)'") && bot.includes("sellerContactText(r.title,paymentLabel(r.currency))"), 'seller contact text must insert the Telegram username and selected payment method');
+assert.ok(!bot.includes('orderIdentity') && !bot.includes('getVeygramUsername'), 'seller message must not replace the buyer-entered Veygram username with database identity fields');
 assert.ok(bot.includes("const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png')"), 'each number SKU must use its own matching artwork');
 assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)"), 'number pages must load the live inventory by selected length');
 assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
