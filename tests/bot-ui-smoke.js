@@ -32,10 +32,10 @@ assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must rep
 assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit the existing caption');
 assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome artwork');
 assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number action');
-assert.ok(bot.includes("📱 <b>Твой номер:</b> <code>'+esc(linked.phone)+'</code>"), 'registered phone number must be shown in the message text');
+assert.ok(bot.includes("📱 <b>Твой номер</b>\n<code>'+esc(linked.phone)+'</code>"), 'registered phone number must be shown in the message text');
 assert.ok(bot.includes("text:'📋 Скопировать номер'"), 'copy action must have a clear label separate from the number');
 assert.ok(bot.includes('Скопировать номер'), 'copy action must be clearly labelled');
-assert.ok(bot.includes('Нажми «Скопировать номер», чтобы вставить его в приложение.'), 'home hint must explain one-tap number copying');
+assert.ok(bot.includes('Нажми кнопку копирования и вставь номер в Veygram.'), 'home hint must explain one-tap number copying');
 assert.ok(bot.includes('Твой профиль — твои правила.'), 'shop landing page must stay concise and friendly');
 assert.ok(!store.includes('Это не SIM-карты и они не принимают SMS.'), 'shop landing page must not explain individual products');
 assert.ok(bot.includes('После подтверждения заказа и передачи цифрового товара возврат невозможен.'), 'rules page must show the refund policy');
@@ -45,7 +45,7 @@ assert.ok(bot.includes("'/bot-art/numbers.jpg'"), 'numbers must use +888 artwork
 assert.ok(bot.includes("'/bot-art/stars.jpg'"), 'Stars must use star artwork');
 assert.ok(bot.includes("'/bot-art/verify.jpg'"), 'verification must use shield artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'), 'customer bot must not depend on third-party stock image hosts');
-assert.ok(bot.includes('Рады видеть тебя в <b>Veygram</b>.') && bot.includes('Добро пожаловать в <b>Veygram</b>!'), 'home screen must distinguish registered and new users');
+assert.ok(bot.includes('Veygram · твой аккаунт') && bot.includes('Добро пожаловать в Veygram'), 'home screen must distinguish registered and new users');
 assert.ok(bot.includes('✓ Отметки профиля'), 'store categories must use a balanced two-column layout');
 assert.ok(bot.includes('📱 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
@@ -54,11 +54,11 @@ assert.ok(bot.includes('Твой профиль — твои правила.'), 
 assert.ok(bot.includes('КОЛЛЕКЦИОННЫЙ НОМЕР +888'), 'number category must use a distinct product-card heading');
 assert.ok(bot.includes('const productLines=r.rows.map'), 'dynamic product lists must show descriptions and prices in the photo card');
 assert.ok(bot.includes('Цена уточняется'), 'catalog must not display an undefined price');
-assert.ok(bot.includes('не SIM-карта и не номер для приёма SMS'), 'anonymous +888 numbers must be described accurately');
+assert.ok(bot.includes('не SIM-карта и не номер для получения SMS'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 
 for (const value of ['100 ⭐  ·  120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
-  '30 ⭐  ·  30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
+  '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
   'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
   'Связаться с продавцом', '‹ Все категории']) {
   assert.ok(bot.includes(value), 'missing product/catalog content: ' + value);
@@ -71,7 +71,7 @@ for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
 }
 assert.ok(server.includes('380\\d{9}'), '+380 numbers must pass validation');
 
-for (const value of ['Нажми «Скопировать номер», чтобы вставить его в приложение.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
+for (const value of ['Нажми кнопку копирования и вставь номер в Veygram.', 'Veygram username: [впиши свой Veygram username]', 'Telegram username:',
   'authBotUrl', 'Выбрать бесплатный номер']) {
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }
