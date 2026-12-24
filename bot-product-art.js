@@ -16,8 +16,8 @@ function makeSvg(type, code) {
   const eyebrow = isWelcome ? 'ТВОЙ VEYGRAM' : isCatalog ? 'МАГАЗИН VEYGRAM' : isNumber ? 'АНОНИМНЫЕ НОМЕРА' : isStars ? 'VEYGRAM STARS' : 'ОТМЕТКИ ПРОФИЛЯ';
   const heading = isWelcome ? 'ТВОЁ ПРОСТРАНСТВО' : isCatalog ? 'ВЫБИРАЙ СВОЁ' : isNumber ? 'НОМЕР +888' : isStars ? 'ЗВЁЗДЫ VEYGRAM' : isCheck ? 'ВЕРИФИКАЦИЯ' : isFake ? 'FAKE' : isScam ? 'SCAM' : 'ТВОЙ ПРОФИЛЬ';
   const sub = isWelcome ? 'Всё важное — в одном месте' : isCatalog ? 'Цифровые товары для твоего профиля' : isNumber ? 'Коллекционный номер для профиля' : isStars ? 'Пополняй запас звёзд Veygram' : isCheck ? 'Отметка верифицированного профиля' : isFake || isScam ? 'Метка для оформления профиля' : 'Коллекция Veygram';
-  const starAmount = (k.match(/STARS_(\\d+)/) || [])[1];
-  const starLabel = starAmount ? starAmount.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ') + ' STARS' : 'VEYGRAM STARS';
+  const starAmount = (k.match(/STARS_(\d+)/) || [])[1];
+  const starLabel = starAmount ? starAmount.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' STARS' : 'VEYGRAM STARS';
   let hero = '';
   if (isWelcome) {
     hero = '<circle cx="880" cy="330" r="220" fill="url(#glow)" opacity=".8"/><circle cx="880" cy="330" r="174" fill="#111A35" stroke="#A99BFF" stroke-opacity=".7" stroke-width="2"/><circle cx="880" cy="330" r="148" fill="url(#violet)" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2"/><path d="M795 244 L880 420 L965 244" fill="none" stroke="#FFFFFF" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/><circle cx="880" cy="330" r="198" fill="none" stroke="#B8ACFF" stroke-opacity=".28" stroke-width="2" stroke-dasharray="3 13"/>';
