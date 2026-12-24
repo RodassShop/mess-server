@@ -532,7 +532,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && artMatch) {
       try {
         const name = artMatch[1];
-        if (!['welcome','catalog','numbers','stars','verify'].includes(name)) {
+        if (!['welcome','catalog','numbers','stars','verify','rules','promo'].includes(name)) {
           return json(res, 404, { error: 'Изображение не найдено.' });
         }
         const image = await productArt.getCoverArt(name);
