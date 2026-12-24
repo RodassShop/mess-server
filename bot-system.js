@@ -191,8 +191,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    ]);
    const auth=await authBotUrl();
    const rows=auth
-    ? [[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],[{text:'📘 Правила Veygram',callback_data:'rules'}],[{text:'📱 Получить бесплатный номер',url:auth}]]
-    : [[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],[{text:'📘 Правила Veygram',callback_data:'rules'}]];
+    ? [[{text:'🛍 Магазин',callback_data:'catalog'}],[{text:'🎟 Промокод',callback_data:'promo'}],[{text:'📘 Правила Veygram',callback_data:'rules'}],[{text:'📱 Получить бесплатный номер',url:auth}]]
+    : [[{text:'🛍 Магазин',callback_data:'catalog'}],[{text:'🎟 Промокод',callback_data:'promo'}],[{text:'📘 Правила Veygram',callback_data:'rules'}]];
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=async msg=>photoCard(chat,msg,SHOP_ART.catalog,
