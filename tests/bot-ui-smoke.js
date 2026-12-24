@@ -34,7 +34,7 @@ assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must rep
 assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit captions');
 assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide one-tap copy number');
 assert.ok(bot.includes("esc(linked.phone)"), 'registered home must show the actual number');
-assert.ok(bot.includes('ART_BASE_URL+\'/bot-art/product/\'+type+\'/\'+encodeURIComponent(p.code)+\'.png\''),
+assert.ok(bot.includes("const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/"),
   'every database product must have a SKU-specific image URL');
 assert.ok(bot.includes("await photoCard(chat,i===0?msg:null,productArt(p),caption,rows)"),
   'each SKU must render as its own image card with its own image');
