@@ -52,8 +52,11 @@ assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), '
 assert.ok(bot.includes('Магазин Veygram'), 'catalog must use the branded Russian heading');
 assert.ok(bot.includes('Твой профиль — твои правила.'), 'store landing card must have a clear visual subtitle');
 assert.ok(bot.includes('КОЛЛЕКЦИОННЫЙ НОМЕР +888'), 'number category must use a distinct product-card heading');
-assert.ok(bot.includes('const productLines=r.rows.map'), 'dynamic product lists must show descriptions and prices in the photo card');
-assert.ok(bot.includes('Цена уточняется'), 'catalog must not display an undefined price');
+assert.ok(bot.includes('Each product is its own Telegram photo card'), 'each catalog item must render as a separate Telegram product card');
+assert.ok(bot.includes("await photoCard(chat,i===0?msg:null,art,caption,rows)"), 'product cards must be sent individually with their own image and inline actions');
+assert.ok(bot.includes("<b>Цена:</b> '+esc(priceLine)"), 'each product card must show its own price');
+assert.ok(bot.includes("callback_data:'bproduct:'+p.code"), 'each product card must open its matching product detail');
+
 assert.ok(bot.includes('не SIM-карта и не номер для получения SMS'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 
