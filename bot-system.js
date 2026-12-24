@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-final-02';
+const ART_VERSION = '20261224-veygram-final-03';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -272,7 +272,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
  if(d==='rules')return edit(customer,chat,msg.message_id,
- '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Коротко о регистрации, покупках и безопасности</i>\n\n<b>1. Бесплатный номер для входа</b>\nПри первом запуске выбери один вариант: +7, +1 или +380. Выданный номер закрепляется за твоим аккаунтом и отображается на главной странице бота. Это номер Veygram, а не SIM-карта.\n\n<b>2. Коллекционные номера +888</b>\nЭто внутренние номера для оформления профиля. Они не принимают SMS и не используются для входа. Условия и наличие продавец подтверждает до оплаты.\n\n<b>3. Заказы и оплата</b>\nПокупка оформляется через кнопку «Связаться с продавцом». Оплата и выдача выполняются вручную через @'+esc(seller)+'. До перевода денег проверь товар, цену и способ получения. Бот не принимает оплату автоматически.\n\n<b>4. Цифровые товары и возврат</b>\nДо оплаты уточни все характеристики. После подтверждённой передачи цифрового товара возврат может быть невозможен, кроме случаев, предусмотренных применимыми правилами и законом.\n\n<b>5. Безопасность</b>\nНикому не сообщай код входа, пароль или данные аккаунта. Администратор Veygram никогда не просит прислать код подтверждения.',
+ '<b>📘 ПРАВИЛА VEYGRAM</b>\n<i>Главное о номерах, заказах и безопасности</i>\n\n<b>1. Бесплатный номер</b>\nПри первом запуске выбери +7, +1 или +380. Номер закрепляется за аккаунтом и показывается на главной. Это номер Veygram, не SIM-карта.\n\n<b>2. Номера +888</b>\nЭто внутренние номера для профиля. Они не принимают SMS и не подходят для входа. Наличие и условия продавец подтвердит до оплаты.\n\n<b>3. Заказы и оплата</b>\nОформление проходит через @'+esc(seller)+'. Перед оплатой уточни товар, цену и способ получения. Бот не принимает оплату автоматически.\n\n<b>4. Цифровые товары</b>\nПроверь характеристики до оплаты. После передачи цифрового товара возврат может быть ограничен применимыми правилами и законом.\n\n<b>5. Безопасность</b>\nНикому не сообщай код входа и пароль. Администратор Veygram никогда не просит код подтверждения.',
  [[{text:'‹ Назад',callback_data:'home'}],[{text:'Открыть магазин',callback_data:'catalog'}]]);
  if(d==='shop_numbers_4'||d==='shop_numbers_7')return products('anonymous_number',0,d==='shop_numbers_4'?4:7);
  if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
@@ -296,11 +296,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(d==='stars_custom'){customerStates.set(tgId,{type:'custom_stars'});return edit(customer,chat,msg.message_id,'Отправь нужное количество звёзд Veygram одним числом.',[[{text:'Отмена',callback_data:'shop_stars'}]]);}
  if(d==='shop_verify')return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/verify.png'),
  '<b>Верификация</b>\nВыбери отметку для профиля.',
- [[{text:'Верификация · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
+ [[{text:'Галочка · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}],
   [{text:'SCAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SCAM'}],
   [{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
- if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Верификация',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
+ if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note='Здравствуйте! Хочу заказать '+item.title+'.\nЦена: '+item.stars+' ⭐ / '+item.rub+' ₽\n'+await orderIdentity(linked,from)+'\nОплату и получение согласуем с продавцом.';return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
  const productParts=d.split(':');
