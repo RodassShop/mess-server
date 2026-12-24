@@ -253,7 +253,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
  };
  const showRequest=async r=>{
-  const note=sellerContactText(r.title,paymentLabel(r.currency));
+  const note=sellerContactText(r.title);
  if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
  return send(customer,chat,'<b>Заявка #'+r.id+' создана.</b>\n'+esc(r.title)+'\nК оплате: <b>'+esc(priceText(r.total,r.currency))+'</b>\n\nОстался последний шаг — согласовать оплату и получение с продавцом @'+esc(seller)+'. Бот не показывает реквизиты и не принимает оплату автоматически.',
  [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}],[{text:'Меню',callback_data:'home'}]]);
