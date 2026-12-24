@@ -9,7 +9,7 @@ const menuStart = bot.indexOf('const menu=[');
 const menuEnd = bot.indexOf('const homeText=', menuStart);
 assert.ok(menuStart >= 0 && menuEnd > menuStart, 'customer menu must exist');
 const menu = bot.slice(menuStart, menuEnd);
-assert.ok(menu.includes('Магазин'));
+assert.ok(menu.includes('Открыть магазин'));
 assert.ok(menu.includes('🛍 Открыть магазин') && menu.includes('🎟 Промокод'), 'main menu must use clear branded action buttons');
 assert.ok(menu.includes("[{text:'🛍 Открыть магазин',callback_data:'catalog'}]"), 'shop must be the primary full-width action');
 assert.ok(menu.includes("[{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}]"), 'secondary actions must share a row');
