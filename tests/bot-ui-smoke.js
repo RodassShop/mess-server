@@ -32,6 +32,9 @@ for (const value of ['shop_numbers_7', 'mark_buy:FAKE', 'mark_buy:SCAM', 'mark_b
 assert.ok(store.includes("callback_data:'shop_numbers'") && store.includes("callback_data:'shop_stars'") &&
   store.includes("callback_data:'shop_verify'"),
   'store must show three category navigation buttons on one visual card');
+assert.ok(store.includes('Выбери один из трёх разделов.'), 'store copy must match the three visible categories');
+assert.ok(!/text:'[^']*[✓✦👑⭐+]/.test(store), 'category labels must not have decorative symbols');
+
 assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
   'opening the store must not spam multiple category messages');
 assert.ok(bot.includes("ART_BASE_URL+'/bot-art/product/profile_decoration/verify.png'"),
