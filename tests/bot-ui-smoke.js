@@ -112,5 +112,5 @@ assert.ok(bot.includes('Выбрать бесплатный номер') || bot.
   'new users must have a registration path');
 console.log('Veygram visual storefront smoke test passed.');
 
-assert.ok(!bot.includes("Верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'the checkmark purchase button must be labelled Галочка');
+assert.ok(!bot.includes("Верификация · 100 ⭐ / 120 ₽") && bot.includes("Галочка · верификация · 100 ⭐ / 120 ₽"), 'the checkmark purchase button must be labelled Галочка');
 assert.ok(productArt.includes('width="1920" height="1080"'), 'Veygram artwork must render in Full HD');
