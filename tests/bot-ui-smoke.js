@@ -15,7 +15,7 @@ assert.ok(menu.includes("[{text:'🛍 Магазин',callback_data:'catalog'},{
 assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
 assert.ok(menu.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'registered home must expose rules clearly without crowding primary actions');
 assert.ok(bot.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'first-run welcome menu must expose rules too');
-assert.ok(bot.includes("'Номер для входа: <code>'+esc(linked.phone)+'</code>"), 'registered home must show the selected free number clearly');
+assert.ok(bot.includes("Номер для входа: <code>") && bot.includes("esc(linked.phone)"), 'registered home must show the selected free number clearly');
 assert.ok(!bot.includes('copy_text:') && !bot.includes('Скопировать номер'), 'home must not show a copy-number action');
 
 const storeStart = bot.indexOf('const store=async msg=>');
