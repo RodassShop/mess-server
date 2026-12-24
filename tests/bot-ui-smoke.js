@@ -48,7 +48,7 @@ assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there mus
 
 assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-premium-13'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
-assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-12"),
+assert.ok(server.includes("welcome.jpg?v=20261224-veygram-premium-13"),
   'first-run login artwork must also use the refreshed image URL');
 assert.ok(bot.includes("callback_data:'bproduct:'+p.code+':'+(digits||'')") && bot.includes("const rows=r.rows.map(p=>{"), 'number choices must open the matching product details screen');
 assert.ok(bot.includes("callback_data:'bcheckout:'+p.code+':'+(digits||'')") && bot.includes("if(d.startsWith('bcheckout:'))"), 'details must lead to a distinct checkout step');
@@ -120,7 +120,7 @@ assert.ok(bot.includes('Выбрать бесплатный номер') || bot.
 assert.ok(bot.includes('Твой аккаунт — твоя цифровая территория.') && bot.includes('Выбирай редкие номера +888, заказывай Veygram Stars и оформляй стиль профиля в одном месте.'), 'home screen must provide useful next-step context');
 assert.ok(bot.includes("'<b>🎟 Промокод</b>\\n\\nОтправь код одним сообщением.'") && !bot.includes('проверит срок действия и условия активации'), 'promo screen must stay concise and avoid unnecessary detail');
 assert.ok(bot.includes('До оплаты согласуй итоговую цену, способ оплаты и порядок получения товара.') && bot.includes('Не оплачивай заказ по ссылкам от посторонних лиц.'), 'rules must clearly explain purchase and account safety');
-assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-12'") && server.includes('welcome.jpg?v=20261224-veygram-final-12'), 'refreshed artwork must use a new cache version in the bot and login screen');
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-premium-13'") && server.includes('welcome.jpg?v=20261224-veygram-premium-13'), 'refreshed artwork must use a new cache version in the bot and login screen');
 console.log('Veygram visual storefront smoke test passed.');
 
 const verifyStart = bot.indexOf("if(d==='shop_verify')return photoCard");
