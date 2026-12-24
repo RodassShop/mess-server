@@ -39,7 +39,7 @@ assert.ok(bot.includes("ART_BASE_URL+'/bot-art/product/profile_decoration/verify
 assert.ok(bot.includes("if(d==='shop_numbers'||d==='anon')return photoCard"), 'numbers must open a category page before the digit choices');
 assert.ok(bot.includes("callback_data:'shop_numbers_4'") && bot.includes("callback_data:'shop_numbers_7'"), 'numbers category must offer both digit lengths');
 assert.ok(bot.includes("if(d==='shop_verify')"), 'verification must open its own category screen');
-assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка ✓ · 100 ⭐ / 120 ₽"), 'verification must contain all three marks');
+assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Верификация · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
