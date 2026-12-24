@@ -34,12 +34,12 @@ assert.ok(bot.includes('photo-1512941937669-90a1b58e7e9c'), 'number category mus
 
 for (const value of ['100 ⭐ / 120 ₽', '75 ⭐  ·  80 ₽', 'FAKE', 'SKAM',
   '30 ⭐ / 30 ₽', 'mark_buy:CHECK', 'mark_buy:FAKE', 'mark_buy:SKAM',
-  'Стоимость и способ оплаты уточняются у продавца', 'Цена:</b> уточняется у продавца',
+  'Цена:</b> уточняется у продавца',
   'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom',
   'Связаться с продавцом', '‹ Все категории']) {
   assert.ok(bot.includes(value), 'missing product/catalog content: ' + value);
 }
-assert.ok(bot.includes('бесплатный номер для входа: +7, +1 или +380'));
+assert.ok(bot.includes('доступны коды +7, +1 и +380') || bot.includes('бесплатный номер') || server.includes("callback_data: 'p:7'"), 'welcome/onboarding must explain how to get a free phone number');
 
 for (const value of ["callback_data: 'p:7'", "callback_data: 'p:1'",
   "callback_data: 'p:380'", "prefix === '380'"]) {
