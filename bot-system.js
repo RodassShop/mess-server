@@ -197,7 +197,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const store=async msg=>photoCard(chat,msg,SHOP_ART.catalog,
    '🛍 <b>Магазин Veygram</b>\n<i>Коллекция для твоего профиля</i>\n\nВыбери один из четырёх разделов. Внутри — отдельные карточки товаров с иллюстрациями, описанием, ценой и оформлением заказа.',
    [
-    [{text:'＋888 · Номера',callback_data:'shop_numbers_4'}],
+    [{text:'＋888 · Номера',callback_data:'shop_numbers'}],
     [{text:'⭐ Veygram Stars',callback_data:'shop_stars'}],
     [{text:'✦ Знаки',callback_data:'shop_marks'},{text:'✓ Верификация',callback_data:'shop_verify'}],
     [{text:'‹ Главное меню',callback_data:'home'}]
@@ -264,7 +264,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(q){
  await customer('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
  const d=String(q.data||'');
- if(!registered && ['catalog','shop_numbers_4','shop_numbers_7','shop_stars','shop_marks','shop_verify'].includes(d)) return requireUser();
+ if(!registered && ['catalog','shop_numbers','shop_numbers_4','shop_numbers_7','shop_stars','shop_marks','shop_verify'].includes(d)) return requireUser();
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
  if(d==='rules')return edit(customer,chat,msg.message_id,
@@ -278,7 +278,11 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  '👑 <b>КОЛЛЕКЦИОННЫЙ НОМЕР +888</b>\n<i>Особенная деталь твоего Veygram-профиля</i>\n\n<b>'+esc(label)+'</b>\nЗакрепляется за аккаунтом навсегда. Это внутренний номер Veygram — не SIM-карта и не номер для получения SMS.\n\n<b>Цена</b>\n'+(digits===4?'<b>100 ⭐</b>  ·  120 ₽':'<b>75 ⭐</b>  ·  80 ₽')+'\n\n<i>Наличие подтвердит продавец перед оформлением.</i>',
  [[{text:'Купить · связаться с продавцом',url:sellerUrl(note)}],[{text:'‹ Все категории',callback_data:'catalog'}]]);
  }
- if(d==='shop_numbers'||d==='anon')return store(msg);
+ if(d==='shop_numbers'||d==='anon')return photoCard(chat,msg,SHOP_ART.numbers,
+ '👑 <b>КОЛЛЕКЦИОННЫЕ НОМЕРА +888</b>\n<i>Внутренние номера Veygram для профиля</i>\n\nНомер закрепляется за аккаунтом навсегда. Это не SIM-карта и не номер для получения SMS. Выбери длину номера:',
+ [[{text:'+888 · 4 цифры — 100 ⭐ / 120 ₽',callback_data:'shop_numbers_4'}],
+  [{text:'+888 · 7 цифр — 75 ⭐ / 80 ₽',callback_data:'shop_numbers_7'}],
+  [{text:'‹ Назад к категориям',callback_data:'catalog'}]]);
  if(d==='shop_stars')return photoCard(chat,msg,SHOP_ART.stars,
  '⭐ <b>ЗВЁЗДЫ VEYGRAM</b>\n<i>Пополнение для покупок внутри Veygram</i>\n\nВыбери подходящий пакет или укажи своё количество. Продавец подтвердит итоговую стоимость и способ оплаты до оформления заказа.',
  [[{text:'1 000 ⭐',callback_data:'stars_order:1000'},{text:'10 000 ⭐',callback_data:'stars_order:10000'}],
