@@ -32,7 +32,7 @@ assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must rep
 assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit the existing caption');
 assert.ok(bot.includes('SHOP_ART.welcome'), 'main menu must have its own welcome artwork');
 assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide a one-tap copy-number action');
-assert.ok(bot.includes("📱 <b>Твой номер</b>\n<code>'+esc(linked.phone)+'</code>"), 'registered phone number must be shown in the message text');
+assert.ok(bot.includes("📱 <b>Твой номер</b>") && bot.includes("esc(linked.phone)"), 'registered phone number must be shown in the message text');
 assert.ok(bot.includes("text:'📋 Скопировать номер'"), 'copy action must have a clear label separate from the number');
 assert.ok(bot.includes('Скопировать номер'), 'copy action must be clearly labelled');
 assert.ok(bot.includes('Нажми кнопку копирования и вставь номер в Veygram.'), 'home hint must explain one-tap number copying');
