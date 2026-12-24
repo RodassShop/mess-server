@@ -69,6 +69,14 @@ assert.ok(productArt.includes('sharp(Buffer.from(makeSvg(type, code)))'), 'produ
 assert.ok(productArt.includes('cache.set(key') && productArt.includes('async function getCoverArt'), 'product and cover artwork must be cached and available');
 assert.ok(productArt.includes('ЦИФРОВЫЕ ТОВАРЫ VEYGRAM') && productArt.includes('linearGradient id="metal"'), 'product art must use the Russian Veygram design system');
 assert.ok(productArt.includes("k === 'SCAM' || k === 'SKAM'") && productArt.includes("'SCAM'"), 'SCAM must have its own correctly spelled artwork');
+assert.ok(productArt.includes("k.match(/^ANON_(888\\d{4}|888\\d{7})$/)"),
+  'each anonymous-number image must identify the exact 4- or 7-digit SKU');
+assert.ok(productArt.includes("numberValue = numberMatch ? '+' + numberMatch[1] : '+888'"),
+  'anonymous-number artwork must display the actual purchased number, not a generic cover');
+assert.ok(bot.includes("callback_data:'bproduct:'+p.code+':'+(digits||'')"),
+  'opening a number product must preserve the selected 4/7-digit category');
+assert.ok(bot.includes("const backList=p.product_type==='anonymous_number'"),
+  'returning from a number detail must go back to the same digit category');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
   'bot must not depend on third-party stock image hosts');
 
