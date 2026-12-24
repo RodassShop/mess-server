@@ -215,7 +215,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const art=type==='anonymous_number'?SHOP_ART.numbers:type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars;
  const category=type==='anonymous_number'?'КОЛЛЕКЦИОННЫЕ НОМЕРА +888':type==='profile_decoration'?'ОТМЕТКИ ПРОФИЛЯ':'ЗВЁЗДЫ VEYGRAM';
  if(!r.rows.length){
-  const caption='<b>'+category+'</b>\\n\\nВ этой категории пока нет доступных товаров.';
+  const caption='<b>'+category+'</b>\n\nВ этой категории пока нет доступных товаров.';
   return photoCard(chat,msg,art,caption,[[{text:'‹ Назад в магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  }
  // Each product is its own Telegram photo card, not a long list hidden behind buttons.
@@ -224,7 +224,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k));
   const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
   const description=String(p.description||'Описание товара уточняется.').slice(0,420);
-  const caption='<b>'+esc(p.title)+'</b>\\n<i>'+category+'</i>\\n\\n'+esc(description)+'\\n\\n<b>Цена:</b> '+esc(priceLine);
+  const caption='<b>'+esc(p.title)+'</b>\n<i>'+category+'</i>\n\n'+esc(description)+'\n\n<b>Цена:</b> '+esc(priceLine);
   const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code}]];
   if(i===r.rows.length-1){
    if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)}]);
