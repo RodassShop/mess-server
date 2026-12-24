@@ -102,8 +102,11 @@ function png(raw) {
  const chunk=(n,d)=>{const t=Buffer.from(n),l=Buffer.alloc(4),c=Buffer.alloc(4);l.writeUInt32BE(d.length);c.writeUInt32BE(crc32(Buffer.concat([t,d])));return Buffer.concat([l,t,d,c]);};
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(scan,{level:9})),chunk('IEND',Buffer.alloc(0))]);
 }
-function render(kind) {
- const p=palettes[kind];if(!p)throw new Error('Unknown Veygram artwork');
+function render(kind, variant='') {
+ const base=palettes[kind];if(!base)throw new Error('Unknown Veygram artwork');
+ const p={...base,a:[...base.a],b:[...base.b]};
+ let seed=0;for(const ch of String(variant))seed=(seed*31+ch.charCodeAt(0))>>>0;
+ if(variant){const shift=seed%75-37;p.a=p.a.map((v,i)=>Math.max(0,Math.min(255,v+shift+(i===1?18:0))));p.b=p.b.map((v,i)=>Math.max(0,Math.min(255,v-shift+(i===2?22:0))));}
  const b=Buffer.alloc(W*H*4);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=y/H,dx=(x-730)/590,dy=(y-265)/440,g=Math.max(0,1-Math.sqrt(dx*dx+dy*dy));
@@ -150,6 +153,10 @@ function render(kind) {
  }
  const label=String(variant||'01 / VEYGRAM').toUpperCase().replace(/[^A-Z0-9+._ -]/g,'').slice(0,22);
  if(variant){
+  rr(b,585,392,270,42,12,[7,12,28,210]);
+  text(b,label,602,405,Math.max(1,Math.min(2.4,220/Math.max(1,label.length*7))),[244,246,255,255]);
+ } else if(variant){
+  const label=String(variant).toUpperCase().replace(/[^A-Z0-9+._ -]/g,'').slice(0,22);
   rr(b,585,392,270,42,12,[7,12,28,210]);
   text(b,label,602,405,Math.max(1,Math.min(2.4,220/Math.max(1,label.length*7))),[244,246,255,255]);
  } else text(b,'01  /  VEYGRAM',594,405,2,[197,207,229,230]);
