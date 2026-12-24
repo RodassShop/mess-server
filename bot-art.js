@@ -148,8 +148,21 @@ function render(kind) {
   shield(b,720,266,124,[89,224,197,255]);
   circle(b,720,266,158,[p.b[0],p.b[1],p.b[2],100],2);
  }
- text(b,'01  /  VEYGRAM',594,405,2,[197,207,229,230]);
+ const label=String(variant||'01 / VEYGRAM').toUpperCase().replace(/[^A-Z0-9+._ -]/g,'').slice(0,22);
+ if(variant){
+  rr(b,585,392,270,42,12,[7,12,28,210]);
+  text(b,label,602,405,Math.max(1,Math.min(2.4,220/Math.max(1,label.length*7))),[244,246,255,255]);
+ } else text(b,'01  /  VEYGRAM',594,405,2,[197,207,229,230]);
  return png(b);
 }
 function getArt(kind){if(!cache.has(kind))cache.set(kind,render(kind));return cache.get(kind);}
-module.exports={getArt,artworkNames:Object.keys(palettes)};
+function getProductArt(kind,code){
+ const key='product:'+kind+':'+String(code);
+ if(!cache.has(key)){
+  const artKind=kind==='anonymous_number'?'numbers':kind==='profile_decoration'?'verify':kind==='stars'?'stars':null;
+  if(!artKind)throw new Error('Unknown Veygram product artwork');
+  cache.set(key,render(artKind,String(code)));
+ }
+ return cache.get(key);
+}
+module.exports={getArt,getProductArt,artworkNames:Object.keys(palettes)};
