@@ -11,9 +11,9 @@ assert.ok(menuStart >= 0 && menuEnd > menuStart, 'home menu must exist');
 const menu = bot.slice(menuStart, menuEnd);
 assert.ok(menu.includes("[{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}]"),
   'registered home must have the two agreed primary actions on one row');
-assert.ok(!menu.includes('Правила'), 'rules must not be a main-menu button');
 assert.ok(!/Мои покупки|Поддержка|Мои обращения|История промокодов|Профиль/.test(menu));
-assert.ok(menu.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'home must expose rules clearly without crowding the primary actions');
+assert.ok(menu.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'registered home must expose rules clearly without crowding primary actions');
+assert.ok(bot.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'first-run welcome menu must expose rules too');
 assert.ok(bot.includes('Твой бесплатный номер уже закреплён за аккаунтом'), 'home must show the selected free number and explain its use');
 assert.ok(bot.includes('copy_text:{text:String(linked.phone)}'), 'home must provide one-tap copy for the selected number');
 
