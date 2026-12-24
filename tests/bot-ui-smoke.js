@@ -50,6 +50,10 @@ assert.ok(bot.includes('✓ Отметки профиля'), 'store categories m
 assert.ok(bot.includes('📱 Получить бесплатный номер'), 'new users must get a clear registration action');
 assert.ok(bot.includes('return photoCard(chat,msg,SHOP_ART.welcome,homeText'), 'main menu must render as a photo card');
 assert.ok(bot.includes('Магазин Veygram'), 'catalog must use the branded Russian heading');
+assert.ok(bot.includes('Твой профиль — твои правила.'), 'store landing card must have a clear visual subtitle');
+assert.ok(bot.includes('КОЛЛЕКЦИОННЫЙ НОМЕР +888'), 'number category must use a distinct product-card heading');
+assert.ok(bot.includes('const productLines=r.rows.map'), 'dynamic product lists must show descriptions and prices in the photo card');
+assert.ok(bot.includes('Цена уточняется'), 'catalog must not display an undefined price');
 assert.ok(bot.includes('не SIM-карта и не номер для приёма SMS'), 'anonymous +888 numbers must be described accurately');
 assert.ok(bot.includes('Доступны варианты FAKE, SKAM и галочка'), 'verification choices must be explained');
 
