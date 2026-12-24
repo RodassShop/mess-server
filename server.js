@@ -467,7 +467,9 @@ async function onUpdate(up) {
       await pool.query('INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',[String(u.id),u.phone]);
     }
     await tg('answerCallbackQuery', { callback_query_id: cq.id });
-    return showNumber(cq.from.id, u);
+    // After the first free-number choice, land directly on the customer home.
+    // The home card reads the persisted phone and offers one-tap copy.
+    return veygramBots.onCustomer({message:{chat:{id:cq.from.id},from:cq.from,text:'/start'}});
   }
   const m = up.message; if (!m || !m.from || !m.text) return;
   const u = await ensureUser(m.from);
