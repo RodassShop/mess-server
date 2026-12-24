@@ -201,9 +201,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    const categories=[
     {kind:'anonymous_number',code:'plus888',title:'+888',subtitle:'Коллекционные номера',body:'Внутренние номера Veygram для профиля. Не являются SIM-картами и не принимают SMS.',buttons:[[{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}]]},
     {kind:'stars',code:'stars',title:'Veygram Stars',subtitle:'Звёзды для покупок',body:'Выбери пакет звёзд или укажи своё количество. Стоимость подтвердит продавец.',buttons:[[{text:'Выбрать пакет ⭐',callback_data:'shop_stars'}]]},
-    {kind:'profile_decoration',code:'fake',title:'Знак FAKE',subtitle:'Отметка профиля',body:'Коллекционная отметка FAKE. 30 ⭐ / 30 ₽.',buttons:[[{text:'Выбрать FAKE',callback_data:'mark_buy:FAKE'}]]},
-    {kind:'profile_decoration',code:'skam',title:'Знак SKAM',subtitle:'Отметка профиля',body:'Коллекционная отметка SKAM. 30 ⭐ / 30 ₽.',buttons:[[{text:'Выбрать SKAM',callback_data:'mark_buy:SKAM'}]]},
-    {kind:'profile_decoration',code:'check',title:'Галочка ✓',subtitle:'Отметка профиля',body:'Коллекционная галочка для профиля. 100 ⭐ / 120 ₽.',buttons:[[{text:'Выбрать галочку',callback_data:'mark_buy:CHECK'}]]}
+    {kind:'profile_decoration',code:'marks',title:'Знаки',subtitle:'Коллекционные отметки',body:'FAKE · 30 ⭐ / 30 ₽\nSKAM · 30 ⭐ / 30 ₽',buttons:[[{text:'FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'},{text:'SKAM · 30 ⭐ / 30 ₽',callback_data:'mark_buy:SKAM'}]]},
+    {kind:'profile_decoration',code:'check',title:'Верификация',subtitle:'Отметка профиля',body:'Галочка ✓ · 100 ⭐ / 120 ₽\nПодтверждённая отметка для твоего профиля.',buttons:[[{text:'Галочка ✓ · 100 ⭐ / 120 ₽',callback_data:'mark_buy:CHECK'}]]}
    ];
    for(const item of categories){
     const art=ART_BASE_URL+'/bot-art/product/'+item.kind+'/'+encodeURIComponent(item.code)+'.png';

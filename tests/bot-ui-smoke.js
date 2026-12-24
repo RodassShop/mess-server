@@ -17,7 +17,7 @@ assert.ok(!/Мои покупки|Поддержка|Мои обращения|�
 const storeStart = bot.indexOf('const store=async msg=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
 const store = bot.slice(storeStart, storeEnd);
-for (const value of ['+888', 'Veygram Stars', 'Знак FAKE', 'Знак SKAM', 'Галочка ✓',
+for (const value of ['+888', 'Veygram Stars', 'Знаки', 'Верификация', 'FAKE · 30 ⭐ / 30 ₽', 'SKAM · 30 ⭐ / 30 ₽', 'Галочка ✓ · 100 ⭐ / 120 ₽',
   'shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'mark_buy:FAKE', 'mark_buy:SKAM', 'mark_buy:CHECK']) {
   assert.ok(store.includes(value), 'missing visual category/product card: ' + value);
 }
