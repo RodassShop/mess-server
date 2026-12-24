@@ -454,8 +454,10 @@ async function ensureUser(from) {
 // Бот выдачи номера и кодов входа
 const loginKeyboard = { keyboard: [[{ text: 'Мой номер' }, { text: 'Как войти' }]], resize_keyboard: true };
 const shown = u => `Ваш номер Veygram:\n${fmt(u.phone)}\n\nЧто делать дальше:\n1. Откройте приложение Veygram.\n2. Введите этот номер.\n3. Нажмите «Получить код».\n4. Код придёт сюда, в этот чат.\n\nЭто номер для входа в Veygram, не SIM-карта. Код никому не сообщайте.`;
-const askCountry = chat => tg('sendMessage', { chat_id: chat,
-  text: 'Добро пожаловать в Veygram!\n\nВыбери один из трёх бесплатных номеров для входа:',
+const askCountry = chat => tg('sendPhoto', { chat_id: chat,
+  photo: (PUBLIC_URL || 'https://veygram.onrender.com').replace(/\/+$/, '') + '/bot-art/welcome.jpg',
+  caption: '<b>Добро пожаловать в Veygram 👋</b>\n\nВыбери бесплатный номер для входа в приложение. После выбора он закрепится за твоим аккаунтом.',
+  parse_mode: 'HTML',
   reply_markup: { inline_keyboard: [[{ text: '+7', callback_data: 'p:7' }, { text: '+1', callback_data: 'p:1' }, { text: '+380', callback_data: 'p:380' }]] } });
 const showNumber = (chat, u) => tg('sendMessage', { chat_id: chat, text: shown(u), reply_markup: loginKeyboard });
 async function onUpdate(up) {
@@ -468,8 +470,7 @@ async function onUpdate(up) {
       await pool.query('INSERT INTO user_phones(user_id,phone,is_primary) VALUES($1,$2,TRUE) ON CONFLICT(phone) DO UPDATE SET user_id=EXCLUDED.user_id,is_primary=TRUE',[String(u.id),u.phone]);
     }
     await tg('answerCallbackQuery', { callback_query_id: cq.id });
-    // After the first free-number choice, land directly on the customer home.
-    // The home card reads the persisted phone and offers one-tap copy.
+    // After the first free-number choice, open the Veygram home card with the assigned number.
     return veygramBots.onCustomer({message:{chat:{id:cq.from.id},from:cq.from,text:'/start'}});
   }
   const m = up.message; if (!m || !m.from || !m.text) return;

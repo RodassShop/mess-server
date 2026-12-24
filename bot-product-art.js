@@ -1,6 +1,5 @@
 'use strict';
 const sharp = require('sharp');
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const cache = new Map();
 
 function makeSvg(type, code) {
@@ -12,83 +11,31 @@ function makeSvg(type, code) {
   const isStars = type === 'stars';
   const isWelcome = k === 'WELCOME';
   const isCatalog = k === 'CATALOG';
-  const accent = isCheck ? '#66E0C2' : isFake ? '#FF647D' : isScam ? '#FF8A58' : isNumber ? '#8EA9FF' : isStars ? '#FFD77A' : '#9AABFF';
-  const accent2 = isCheck ? '#477BFF' : isFake ? '#A14EFF' : isScam ? '#E23D66' : isNumber ? '#43D5D0' : isStars ? '#F29A38' : '#4C63D8';
-  const eyebrow = isWelcome ? 'YOUR MESSENGER' : isCatalog ? 'THE VEYGRAM STORE' : isNumber ? 'PRIVATE IDENTITY' : isStars ? 'DIGITAL CURRENCY' : 'PROFILE COLLECTION';
-  const heading = isWelcome ? 'YOUR SPACE' : isCatalog ? 'THE STORE' : isNumber ? 'ANONYMOUS NUMBER' : isStars ? 'VEYGRAM STARS' : isCheck ? 'VERIFICATION' : isFake ? 'FAKE' : isScam ? 'SCAM' : 'PROFILE EDITION';
-  const sub = isWelcome ? 'One account. Your own world.' : isCatalog ? 'Find something that feels like yours' : isNumber ? 'A collectible identity for your profile' : isStars ? 'A brighter way to enjoy Veygram' : isCheck ? 'Verified profile edition' : isFake ? 'A bold statement for your profile' : isScam ? 'A distinctive profile label' : 'Make your profile unmistakable';
+  const accent = isCheck ? '#54E0C0' : isFake ? '#FF5E91' : isScam ? '#FF9A4D' : isNumber ? '#72B9FF' : isStars ? '#FFD36B' : isWelcome ? '#9D8BFF' : '#9AABFF';
+  const accent2 = isCheck ? '#477BFF' : isFake ? '#A23DFF' : isScam ? '#E84B58' : isNumber ? '#42D6C7' : isStars ? '#F29A38' : '#5369E8';
+  const eyebrow = isWelcome ? 'ТВОЙ VEYGRAM' : isCatalog ? 'МАГАЗИН VEYGRAM' : isNumber ? 'АНОНИМНЫЕ НОМЕРА' : isStars ? 'VEYGRAM STARS' : 'ОТМЕТКИ ПРОФИЛЯ';
+  const heading = isWelcome ? 'ТВОЁ ПРОСТРАНСТВО' : isCatalog ? 'ВЫБИРАЙ СВОЁ' : isNumber ? 'НОМЕР +888' : isStars ? 'ЗВЁЗДЫ VEYGRAM' : isCheck ? 'ВЕРИФИКАЦИЯ' : isFake ? 'FAKE' : isScam ? 'SCAM' : 'ТВОЙ ПРОФИЛЬ';
+  const sub = isWelcome ? 'Всё важное — в одном месте' : isCatalog ? 'Цифровые товары для твоего профиля' : isNumber ? 'Коллекционный номер для профиля' : isStars ? 'Пополняй запас звёзд Veygram' : isCheck ? 'Отметка верифицированного профиля' : isFake || isScam ? 'Метка для оформления профиля' : 'Коллекция Veygram';
+  const starAmount = (k.match(/STARS_(\d+)/) || [])[1];
+  const starLabel = starAmount ? starAmount.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ЗВЁЗД' : 'VEYGRAM STARS';
   let hero = '';
-  if (isWelcome || isCatalog) {
-    hero = isWelcome ? `<circle cx="870" cy="326" r="205" fill="url(#halo)" opacity=".55"/><circle cx="870" cy="326" r="154" fill="#111A34" stroke="${accent}" stroke-opacity=".7" stroke-width="3"/><circle cx="870" cy="326" r="132" fill="url(#plate)" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="2"/><path d="M790 255 L870 402 L950 255" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="870" cy="326" r="205" fill="url(#halo)" opacity=".5"/><g transform="translate(670 155)"><rect x="0" y="0" width="170" height="170" rx="32" fill="url(#gold)" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3"/><path d="M85 34 L105 78 L153 82 L116 113 L128 160 L85 133 L42 160 L54 113 L17 82 L65 78Z" fill="#FFF8DE"/><rect x="190" y="100" width="170" height="170" rx="32" fill="#13213C" stroke="${accent}" stroke-width="3"/><path d="M220 130 H330 V240 H220Z" fill="none" stroke="#FFFFFF" stroke-width="8"/><path d="M244 186 L268 210 L310 160" fill="none" stroke="${accent}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><rect x="-18" y="195" width="170" height="170" rx="32" fill="#14203B" stroke="${accent2}" stroke-width="3"/><text x="67" y="300" text-anchor="middle" fill="#FFFFFF" font-size="54" font-weight="800">+888</text></g>`;
+  if (isWelcome) {
+    hero = '<circle cx="880" cy="330" r="220" fill="url(#glow)" opacity=".8"/><circle cx="880" cy="330" r="174" fill="#111A35" stroke="#A99BFF" stroke-opacity=".7" stroke-width="2"/><circle cx="880" cy="330" r="148" fill="url(#violet)" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2"/><path d="M795 244 L880 420 L965 244" fill="none" stroke="#FFFFFF" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/><circle cx="880" cy="330" r="198" fill="none" stroke="#B8ACFF" stroke-opacity=".28" stroke-width="2" stroke-dasharray="3 13"/>';
+  } else if (isCatalog) {
+    hero = '<circle cx="870" cy="330" r="225" fill="url(#glow)" opacity=".65"/><g transform="translate(650 180) rotate(-9 105 120)"><rect width="210" height="250" rx="34" fill="#172344" stroke="#FFD77A" stroke-width="3"/><circle cx="105" cy="93" r="54" fill="url(#gold)"/><path d="M105 48 L119 82 L156 85 L128 109 L137 146 L105 126 L73 146 L82 109 L54 85 L91 82Z" fill="#FFF8DF"/><text x="105" y="205" text-anchor="middle" fill="#FFF" font-size="19" font-weight="800">ЗВЁЗДЫ</text></g><g transform="translate(840 155) rotate(8 105 125)"><rect width="210" height="250" rx="34" fill="#142A3A" stroke="#62DCC5" stroke-width="3"/><circle cx="105" cy="98" r="58" fill="#1C4B50" stroke="#62DCC5" stroke-width="4"/><path d="M75 98 L96 120 L139 73" fill="none" stroke="#A8FFF0" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><text x="105" y="205" text-anchor="middle" fill="#FFF" font-size="19" font-weight="800">ПРОФИЛЬ</text></g><g transform="translate(735 370) rotate(5 105 105)"><rect width="210" height="155" rx="28" fill="#14213E" stroke="#78BFFF" stroke-width="3"/><text x="105" y="93" text-anchor="middle" fill="#FFF" font-size="48" font-weight="900">+888</text><text x="105" y="125" text-anchor="middle" fill="#BBDFFF" font-size="12" font-weight="800" letter-spacing="3">НОМЕР</text></g>';
   } else if (isNumber) {
-    const digits = k.includes('7') ? '7 DIGITS' : '4 DIGITS';
-    hero = `
-      <ellipse cx="872" cy="514" rx="245" ry="34" fill="#020615" opacity=".58" filter="url(#shadow)"/>
-      <g transform="translate(650 178)">
-        <path d="M28 34 Q28 8 56 8 H394 Q422 8 422 36 V292 Q422 320 394 320 H56 Q28 320 28 292Z" fill="#050A18" stroke="#C9D8FF" stroke-opacity=".58" stroke-width="2"/>
-        <path d="M42 42 Q42 24 62 24 H388 Q408 24 408 44 V280 Q408 302 386 302 H64 Q42 302 42 280Z" fill="url(#metal)"/>
-        <path d="M56 52 H394" stroke="#FFF" stroke-opacity=".65" stroke-width="2"/>
-        <text x="225" y="106" text-anchor="middle" fill="#E8F0FF" font-size="21" font-weight="700" letter-spacing="8">VEYGRAM</text>
-        <text x="225" y="211" text-anchor="middle" fill="#FFFFFF" font-size="92" font-weight="800" letter-spacing="-3">+888</text>
-        <text x="225" y="256" text-anchor="middle" fill="#D9E5FF" font-size="17" font-weight="700" letter-spacing="7">${digits}</text>
-        <path d="M78 278 H372" stroke="#FFF" stroke-opacity=".18"/>
-      </g>
-      <g fill="#DDE8FF" opacity=".75"><circle cx="684" cy="198" r="3"/><circle cx="1038" cy="198" r="3"/><circle cx="684" cy="478" r="3"/><circle cx="1038" cy="478" r="3"/></g>`;
+    const digits = k.includes('7') ? '7 ЦИФР' : '4 ЦИФРЫ';
+    hero = '<ellipse cx="875" cy="535" rx="245" ry="28" fill="#020615" opacity=".7" filter="url(#shadow)"/><circle cx="875" cy="330" r="220" fill="url(#glow)" opacity=".55"/><g transform="translate(650 195)"><rect x="12" y="18" width="430" height="285" rx="34" fill="#050B19" stroke="#BDEBFF" stroke-opacity=".7" stroke-width="2"/><rect x="27" y="33" width="400" height="255" rx="25" fill="url(#metal)" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="2"/><path d="M47 58 H407" stroke="#FFF" stroke-opacity=".45" stroke-width="2"/><text x="227" y="105" text-anchor="middle" fill="#EAF7FF" font-size="19" font-weight="800" letter-spacing="8">VEYGRAM</text><text x="227" y="211" text-anchor="middle" fill="#FFFFFF" font-size="100" font-weight="900" letter-spacing="-4">+888</text><text x="227" y="253" text-anchor="middle" fill="#E5F4FF" font-size="18" font-weight="800" letter-spacing="5">' + digits + '</text><path d="M68 272 H386" stroke="#FFF" stroke-opacity=".25"/></g><g fill="#BCEBFF"><circle cx="665" cy="200" r="4"/><circle cx="1080" cy="470" r="5"/><circle cx="1055" cy="180" r="3"/></g>';
   } else if (isStars) {
-    hero = `
-      <ellipse cx="870" cy="520" rx="220" ry="32" fill="#020615" opacity=".55" filter="url(#shadow)"/>
-      <circle cx="870" cy="325" r="190" fill="url(#halo)" opacity=".55"/>
-      <circle cx="870" cy="325" r="154" fill="#24172D" stroke="#FFE5A5" stroke-opacity=".55" stroke-width="2"/>
-      <circle cx="870" cy="325" r="137" fill="url(#gold)" stroke="#FFF4D1" stroke-width="3"/>
-      <path d="M870 190 L904 278 L999 282 L925 342 L949 438 L870 385 L791 438 L815 342 L741 282 L836 278Z" fill="#FFF5D5" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M870 190 L870 385 L791 438 L815 342 L741 282 L836 278Z" fill="#FFF" opacity=".16"/>
-      <circle cx="870" cy="325" r="174" fill="none" stroke="#FFF2C8" stroke-opacity=".55" stroke-width="2" stroke-dasharray="2 12"/>
-      <g fill="#FFF1C7"><path d="M1090 220l8 20 20 8-20 8-8 20-8-20-20-8 20-8z"/><path d="M690 430l6 15 15 6-15 6-6 15-6-15-15-6 15-6z"/></g>`;
+    hero = '<ellipse cx="875" cy="535" rx="215" ry="28" fill="#020615" opacity=".65" filter="url(#shadow)"/><circle cx="875" cy="330" r="220" fill="url(#glow)" opacity=".65"/><circle cx="875" cy="330" r="170" fill="#2B1D2D" stroke="#FFE8AE" stroke-opacity=".65" stroke-width="2"/><circle cx="875" cy="330" r="145" fill="url(#gold)" stroke="#FFF5D4" stroke-width="4"/><path d="M875 205 L907 285 L994 291 L927 347 L948 433 L875 386 L802 433 L823 347 L756 291 L843 285Z" fill="#FFF9E5" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/><circle cx="875" cy="330" r="190" fill="none" stroke="#FFF0C5" stroke-opacity=".45" stroke-width="2" stroke-dasharray="3 13"/><text x="875" y="520" text-anchor="middle" fill="#FFF1C7" font-size="25" font-weight="900" letter-spacing="3">' + starLabel + '</text><g fill="#FFF0C5"><path d="M1080 205l9 23 23 9-23 9-9 23-9-23-23-9 23-9z"/><path d="M680 420l7 17 17 7-17 7-7 17-7-17-17-7 17-7z"/></g>';
+  } else if (isCheck) {
+    hero = '<circle cx="875" cy="330" r="225" fill="url(#glow)" opacity=".65"/><circle cx="875" cy="330" r="180" fill="#102B38" stroke="#6CF0D1" stroke-width="3"/><circle cx="875" cy="330" r="148" fill="url(#teal)" stroke="#D7FFF4" stroke-opacity=".7" stroke-width="3"/><path d="M875 202 L909 222 L948 219 L966 255 L1000 276 L993 317 L1005 354 L974 382 L962 422 L922 429 L875 454 L828 429 L788 422 L776 382 L745 354 L757 317 L750 276 L784 255 L802 219 L841 222Z" fill="none" stroke="#E1FFF7" stroke-opacity=".75" stroke-width="4"/><path d="M805 334 L851 378 L951 270" fill="none" stroke="#FFFFFF" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><circle cx="875" cy="330" r="205" fill="none" stroke="#A7FFE8" stroke-opacity=".32" stroke-width="2" stroke-dasharray="3 13"/>';
   } else {
-    const word = isCheck ? '✓' : isFake ? 'FAKE' : isScam ? 'SCAM' : 'VEYGRAM';
-    const stamp = isCheck ? 'VERIFIED PROFILE' : isFake ? 'PROFILE LABEL' : 'PROFILE LABEL';
-    hero = `
-      <ellipse cx="870" cy="520" rx="225" ry="32" fill="#020615" opacity=".58" filter="url(#shadow)"/>
-      <circle cx="870" cy="326" r="190" fill="url(#halo)" opacity=".58"/>
-      <g transform="rotate(-8 870 326)">
-        <path d="M710 224 Q710 196 740 196 H1000 Q1030 196 1030 226 V425 Q1030 455 1000 455 H740 Q710 455 710 425Z" fill="#080D20" stroke="#FFF" stroke-opacity=".45" stroke-width="2"/>
-        <path d="M724 238 Q724 212 750 212 H990 Q1016 212 1016 238 V411 Q1016 439 988 439 H752 Q724 439 724 411Z" fill="url(#plate)" stroke="${accent}" stroke-width="3"/>
-        <path d="M744 258 H996" stroke="#FFF" stroke-opacity=".28" stroke-width="2"/>
-        <text x="870" y="${isCheck ? 355 : 354}" text-anchor="middle" fill="#FFF" font-size="${isCheck ? 142 : 76}" font-weight="900" letter-spacing="${isCheck ? 0 : 7}" font-family="Arial,sans-serif">${word}</text>
-        <text x="870" y="398" text-anchor="middle" fill="#F5F7FF" opacity=".75" font-size="14" font-weight="700" letter-spacing="5">${stamp}</text>
-        <path d="M754 420 H986" stroke="#FFF" stroke-opacity=".18"/>
-      </g>
-      <circle cx="870" cy="326" r="218" fill="none" stroke="#FFF" stroke-opacity=".18" stroke-width="2" stroke-dasharray="3 12"/>
-      <g fill="${accent}"><circle cx="680" cy="190" r="4"/><circle cx="1060" cy="470" r="5"/><circle cx="1040" cy="180" r="3"/></g>`;
+    const word = isFake ? 'FAKE' : isScam ? 'SCAM' : 'VEYGRAM';
+    const stamp = isFake || isScam ? 'МЕТКА ПРОФИЛЯ' : 'PROFILE';
+    hero = '<ellipse cx="875" cy="535" rx="230" ry="28" fill="#020615" opacity=".65" filter="url(#shadow)"/><circle cx="875" cy="330" r="220" fill="url(#glow)" opacity=".62"/><g transform="rotate(-8 875 330)"><rect x="670" y="218" width="410" height="235" rx="34" fill="#070C1B" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="2"/><rect x="686" y="234" width="378" height="203" rx="25" fill="url(#plate)" stroke="' + accent + '" stroke-width="3"/><path d="M710 263 H1040" stroke="#FFF" stroke-opacity=".35" stroke-width="2"/><text x="875" y="355" text-anchor="middle" fill="#FFFFFF" font-size="86" font-weight="900" letter-spacing="5">' + word + '</text><text x="875" y="400" text-anchor="middle" fill="#FFFFFF" opacity=".82" font-size="16" font-weight="800" letter-spacing="5">' + stamp + '</text><path d="M710 417 H1040" stroke="#FFF" stroke-opacity=".2"/></g><circle cx="650" cy="185" r="5" fill="' + accent + '"/><circle cx="1095" cy="470" r="5" fill="' + accent2 + '"/>';
   }
-  return `
-  <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#070B18"/><stop offset=".52" stop-color="#111A34"/><stop offset="1" stop-color="#080D1C"/></linearGradient>
-      <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${accent}" stop-opacity=".96"/><stop offset=".48" stop-color="#26365B"/><stop offset="1" stop-color="${accent2}" stop-opacity=".96"/></linearGradient>
-      <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#EFF4FF"/><stop offset=".16" stop-color="#8798B9"/><stop offset=".48" stop-color="#354664"/><stop offset=".78" stop-color="#A8B9D7"/><stop offset="1" stop-color="#53627D"/></linearGradient>
-      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8D9"/><stop offset=".38" stop-color="#FFD56C"/><stop offset=".72" stop-color="#D98A31"/><stop offset="1" stop-color="#FFF0B7"/></linearGradient>
-      <radialGradient id="halo"><stop stop-color="${accent}" stop-opacity=".8"/><stop offset="1" stop-color="${accent2}" stop-opacity="0"/></radialGradient>
-      <filter id="blur"><feGaussianBlur stdDeviation="42"/></filter>
-      <filter id="shadow" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
-      <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" fill="none" stroke="#DCE6FF" stroke-opacity=".045" stroke-width="1"/></pattern>
-    </defs>
-    <rect width="1200" height="675" fill="url(#bg)"/>
-    <rect width="1200" height="675" fill="url(#grid)"/>
-    <circle cx="900" cy="325" r="350" fill="url(#halo)" opacity=".38" filter="url(#blur)"/>
-    <path d="M0 560 C240 500 350 640 600 570 S980 500 1200 570" fill="none" stroke="${accent}" stroke-opacity=".12" stroke-width="2"/>
-    <path d="M0 580 C260 520 360 660 620 590 S990 520 1200 590" fill="none" stroke="#FFF" stroke-opacity=".06" stroke-width="1"/>
-    <rect x="64" y="62" width="5" height="548" rx="2.5" fill="${accent}"/>
-    <text x="100" y="102" fill="#F6F8FF" font-size="25" font-weight="800" letter-spacing="7">VEYGRAM</text>
-    <text x="100" y="205" fill="${accent}" font-size="16" font-weight="800" letter-spacing="5">${eyebrow}</text>
-    <text x="96" y="285" fill="#FFFFFF" font-size="${isNumber ? 43 : 48}" font-weight="800" letter-spacing="1">${heading}</text>
-    <text x="100" y="330" fill="#B8C3DA" font-size="20">${esc(sub)}</text>
-    <path d="M100 385 H450" stroke="#FFF" stroke-opacity=".2"/>
-    <text x="100" y="426" fill="#8998B7" font-size="13" font-weight="700" letter-spacing="4">THE VEYGRAM COLLECTION</text>
-    <text x="100" y="570" fill="#657493" font-size="12" font-weight="700" letter-spacing="3">EXCLUSIVE DIGITAL GOODS</text>
-    <circle cx="1110" cy="96" r="4" fill="${accent}"/><circle cx="1128" cy="96" r="4" fill="${accent2}"/>
-    ${hero}
-  </svg>`;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#070B18"/><stop offset=".52" stop-color="#121B35"/><stop offset="1" stop-color="#080D1C"/></linearGradient><linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + accent + '" stop-opacity=".96"/><stop offset=".5" stop-color="#26365B"/><stop offset="1" stop-color="' + accent2 + '" stop-opacity=".96"/></linearGradient><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F3FAFF"/><stop offset=".18" stop-color="#A5BFD4"/><stop offset=".52" stop-color="#3C5C77"/><stop offset=".82" stop-color="#B9D2E5"/><stop offset="1" stop-color="#617E96"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8D9"/><stop offset=".4" stop-color="#FFD56C"/><stop offset=".75" stop-color="#D98A31"/><stop offset="1" stop-color="#FFF0B7"/></linearGradient><linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A99BFF"/><stop offset=".5" stop-color="#6758C8"/><stop offset="1" stop-color="#293A78"/></linearGradient><linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A8FFE9"/><stop offset=".45" stop-color="#43BFAE"/><stop offset="1" stop-color="#285F88"/></linearGradient><radialGradient id="glow"><stop stop-color="' + accent + '" stop-opacity=".8"/><stop offset="1" stop-color="' + accent2 + '" stop-opacity="0"/></radialGradient><filter id="blur"><feGaussianBlur stdDeviation="44"/></filter><filter id="shadow" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="18"/></filter><pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" fill="none" stroke="#DCE6FF" stroke-opacity=".045" stroke-width="1"/></pattern></defs><rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#grid)"/><circle cx="900" cy="325" r="350" fill="url(#glow)" opacity=".34" filter="url(#blur)"/><path d="M0 560 C240 500 350 640 600 570 S980 500 1200 570" fill="none" stroke="' + accent + '" stroke-opacity=".12" stroke-width="2"/><rect x="64" y="62" width="5" height="548" rx="2.5" fill="' + accent + '"/><text x="100" y="105" fill="#F6F8FF" font-size="25" font-weight="800" letter-spacing="7">VEYGRAM</text><text x="100" y="205" fill="' + accent + '" font-size="16" font-weight="800" letter-spacing="4">' + eyebrow + '</text><text x="96" y="285" fill="#FFFFFF" font-size="' + (isNumber ? 48 : 46) + '" font-weight="800">' + heading + '</text><text x="100" y="330" fill="#C0CBE0" font-size="21">' + sub + '</text><path d="M100 385 H450" stroke="#FFF" stroke-opacity=".2"/><text x="100" y="426" fill="#8998B7" font-size="13" font-weight="700" letter-spacing="3">ЦИФРОВЫЕ ТОВАРЫ VEYGRAM</text><text x="100" y="570" fill="#657493" font-size="12" font-weight="700" letter-spacing="3">ТВОЙ ЦИФРОВОЙ МИР VEYGRAM</text><circle cx="1110" cy="96" r="4" fill="' + accent + '"/><circle cx="1128" cy="96" r="4" fill="' + accent2 + '"/>' + hero + '</svg>';
 }
 
 async function getProductArt(type, code) {
