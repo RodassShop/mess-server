@@ -16,7 +16,7 @@ assert.ok(!/Мои покупки|Поддержка|Мои обращения|�
 assert.ok(menu.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'registered home must expose rules clearly without crowding primary actions');
 assert.ok(bot.includes("{text:'📘 Правила Veygram',callback_data:'rules'}"), 'first-run welcome menu must expose rules too');
 assert.ok(bot.includes('Твой бесплатный номер уже закреплён за аккаунтом'), 'home must show the selected free number and explain its use');
-assert.ok(bot.includes('copy_text:{text:String(linked.phone)}'), 'home must provide one-tap copy for the selected number');
+assert.ok(!bot.includes('copy_text:') && !bot.includes('Скопировать номер'), 'home must not show a copy-number action');
 
 const storeStart = bot.indexOf('const store=async msg=>');
 const storeEnd = bot.indexOf('const requireUser=', storeStart);
@@ -49,7 +49,7 @@ assert.ok(bot.includes('async function photoCard'), 'shop must render native Tel
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
 assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must replace photo cards in place');
 assert.ok(bot.includes("customer('editMessageCaption'"), 'photo card fallback must edit captions');
-assert.ok(bot.includes("copy_text:{text:String(linked.phone)}"), 'registered home must provide one-tap copy number');
+assert.ok(!bot.includes('copy_text:') && !bot.includes('Скопировать номер'), 'registered home must not provide a copy-number button');
 assert.ok(bot.includes("esc(linked.phone)"), 'registered home must show the actual number');
 assert.ok(bot.includes("const productArt=p=>ART_BASE_URL+'/bot-art/product/'+type+'/"),
   'every database product must have a SKU-specific image URL');
@@ -62,11 +62,11 @@ assert.ok(bot.includes("callback_data:'bproduct:'+p.code"), 'SKU card must open 
 assert.ok(bot.includes("text:'Купить · связаться с продавцом'") || bot.includes("text:'Связаться с продавцом'"),
   'purchase flow must lead to the seller');
 
-assert.ok(server.includes('await productArt.getProductArt'), 'server must render high-resolution vector product artwork');
+assert.ok(server.includes('await productArt.getProductArt') && server.includes('await productArt.getCoverArt'), 'server must render high-resolution product and cover artwork');
 assert.ok(server.includes('productArtMatch') && server.includes('await productArt.getProductArt'), 'server must expose the product artwork route');
 assert.ok(art.includes('function getProductArt(kind,code)'), 'legacy art renderer remains available');
 assert.ok(productArt.includes('sharp(Buffer.from(makeSvg(type, code)))'), 'product renderer must rasterize crisp SVG artwork');
-assert.ok(productArt.includes('cache.set(key'), 'product artwork must be cached by SKU');
+assert.ok(productArt.includes('cache.set(key') && productArt.includes('async function getCoverArt'), 'product and cover artwork must be cached and available');
 assert.ok(productArt.includes('THE VEYGRAM COLLECTION') && productArt.includes('linearGradient id="metal"'), 'product art must use the upgraded premium design system');
 assert.ok(productArt.includes("k === 'SCAM' || k === 'SKAM'") && productArt.includes("'SCAM'"), 'SCAM must have its own correctly spelled artwork');
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
