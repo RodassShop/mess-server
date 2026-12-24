@@ -60,13 +60,13 @@ assert.ok(bot.includes("customer('editMessageMedia'"), 'shop navigation must rep
 assert.ok(!bot.includes("customer('editMessageCaption'"), 'failed photo edits must replace the card instead of keeping a stale image');
 assert.ok(!bot.includes('copy_text:') && !bot.includes('Скопировать номер'), 'registered home must not provide a copy-number button');
 assert.ok(bot.includes("esc(linked.phone)"), 'registered home must show the actual number');
-assert.ok(bot.includes("const productArt=p=>artUrl('/bot-art/product/'+type+'/"),
-  'every database product must have a SKU-specific image URL');
+assert.ok(bot.includes('const rows=r.rows.map(p=>{'),
+  'number catalogue must map each SKU to a distinct selectable row');
 assert.ok(bot.includes('const rows=r.rows.map(p=>{') && bot.includes('return photoCard(chat,msg,art,caption,rows)'),
   'number catalogue must render one category card with a compact list instead of one photo per SKU');
 assert.ok(bot.includes("artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png')"),
   'product detail must reuse its matching SKU image');
-assert.ok(bot.includes("<b>Цена:</b> '+esc(priceLine)"), 'each SKU card must show its own price');
+assert.ok(bot.includes("String(p.title)+' · '+priceLine"), 'each selectable number row must show its own price');
 assert.ok(bot.includes("callback_data:'bproduct:'+p.code"), 'SKU card must open matching product details');
 assert.ok(bot.includes("text:'Купить · связаться с продавцом'") || bot.includes("text:'Связаться с продавцом'"),
   'purchase flow must lead to the seller');
@@ -102,7 +102,7 @@ assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller check
 assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='(укажи удобный способ оплаты)')") && bot.includes("Мой Veygram username: (укажу здесь)\\nМой Telegram:") && bot.includes("Способ оплаты: '+paymentMethod"), 'seller contact text must use the requested buyer-fillable Veygram username and payment fields');
 assert.ok(bot.includes("from.username?'@'+from.username:'(username не указан)'") && bot.includes("sellerContactText(r.title)") && bot.includes("paymentMethod='(укажи удобный способ оплаты)'"), 'seller contact text must insert Telegram username and leave payment method for the buyer');
 assert.ok(!bot.includes('orderIdentity') && !bot.includes('getVeygramUsername'), 'seller message must not replace the buyer-entered Veygram username with database identity fields');
-assert.ok(bot.includes("const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png')"), 'each number SKU must use its own matching artwork');
+assert.ok(bot.includes("artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png')"), 'each selected number detail must use its own matching artwork');
 assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)") && bot.includes('ensureNumberStock=async digits') && bot.includes('crypto.randomInt(0,10**digits)'), 'number pages must load/generate live inventory by selected length');
 assert.ok(bot.includes("length(regexp_replace(title,'[^0-9]','','g'))=3+$2") && bot.includes("length(regexp_replace(title,'[^0-9]','','g'))=3+$1"), 'four- and seven-digit number filters must use the exact suffix length');
 assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
