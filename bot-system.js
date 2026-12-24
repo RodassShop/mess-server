@@ -177,13 +177,13 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const priceText=(v,c)=>c==='RUB'?v+' ₽':c==='XTR'?v+' Telegram Stars':v+' TON';
  const linked=await userByTg(tgId);
  const menu=[
- [{text:'🛍 Магазин',callback_data:'catalog'},{text:'🎟 Промокод',callback_data:'promo'}],
- [{text:'📘 Правила',callback_data:'rules'}],
+ [{text:'🛍 Открыть магазин',callback_data:'catalog'}],
+ [{text:'🎟 Промокод',callback_data:'promo'},{text:'📘 Правила',callback_data:'rules'}],
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>VEYGRAM</b>  ·  <b>ТВОЁ ПРОСТРАНСТВО</b> 💜\\n\\nС возвращением! Твой аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать:\\n\\nВыбирай товары в магазине или активируй промокод — всё в одном месте.'
-  : '<b>VEYGRAM</b>  ·  <b>ДОБРО ПОЖАЛОВАТЬ</b> 💜\\n\\nНачни с бесплатного номера Veygram: выбери код страны <b>+7, +1 или +380</b> в боте авторизации.\\n\\nПосле получения номера вернись сюда — откроются магазин и остальные возможности.';
+  ? '<b>VEYGRAM</b>  ·  <b>ТВОЙ АККАУНТ</b> 💜\\n\\nС возвращением! Аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать:\\n\\nВ магазине доступны номера +888, звёзды Veygram и отметки профиля. Промокод можно активировать в любой момент.'
+  : '<b>VEYGRAM</b>  ·  <b>ДОБРО ПОЖАЛОВАТЬ</b> 💜\\n\\nПолучи бесплатный номер Veygram: выбери код страны <b>+7, +1 или +380</b> в боте авторизации.\\n\\nЗатем вернись сюда — сможешь открыть магазин и активировать промокод.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     [{text:String(linked.phone),copy_text:{text:String(linked.phone)}}],
