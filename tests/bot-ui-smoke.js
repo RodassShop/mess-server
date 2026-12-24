@@ -20,12 +20,12 @@ assert.match(store, /shop_numbers_4/);
 assert.match(store, /shop_numbers_7/);
 assert.match(store, /shop_stars/);
 assert.match(store, /shop_marks/);
-assert.match(store, /Звёзды Veygram/);
+assert.match(store, /⭐ Звёзды Veygram/);
 assert.doesNotMatch(store, /shop_names|Юзернеймы/);
 
 assert.match(bot, /digits===4\?' цифры':' цифр'/);
 assert.match(bot, /Покупка навсегда/);
-assert.match(bot, /stars_order:1000/);
+assert.match(bot, /<b>⭐ Звёзды Veygram<\/b>/);\nassert.match(bot, /⭐ 1 000 звёзд/);\nassert.match(bot, /stars_order:1000/);
 assert.match(bot, /stars_order:10000/);
 assert.match(bot, /stars_order:50000/);
 assert.match(bot, /stars_custom/);
