@@ -19,7 +19,7 @@ for (const name of artworkNames) {
 assert.equal(hashes.size, artworkNames.length, 'each Veygram category must have distinct artwork');
 assert.throws(() => getArt('unknown'), /Unknown Veygram artwork/);
 const jpgHashes = new Set();
-for (const name of ['welcome','catalog','numbers','stars','verify']) {
+for (const name of ['welcome','catalog','numbers','stars','verify','rules','promo']) {
   const encoded = fs.readFileSync(path.join(__dirname, '..', 'bot-art-assets', name + '.jpg.b64'), 'utf8').trim();
   const jpg = Buffer.from(encoded, 'base64');
   assert.ok(jpg.length > 4000, name + ' JPG artwork must be non-empty');
@@ -48,6 +48,11 @@ async function verifyProductArt() {
   assert.equal(hashes.size, cases.length, 'each product must have distinct artwork');
   const numberCover = await getCoverArt('numbers');
   assert.ok(numberCover.length > 10000, 'number category cover must render both 4- and 7-digit options');
+  const coverNames=['welcome','catalog','numbers','stars','verify','rules','promo'];
+  const coverHashes=new Set();
+  for(const name of coverNames){const cover=await getCoverArt(name);coverHashes.add(crypto.createHash('sha256').update(cover).digest('hex'));}
+  assert.equal(coverHashes.size,coverNames.length,'welcome, store, categories, rules and promo must all have unique cover art');
+  assert.notDeepEqual(await getCoverArt('verify'),await getProductArt('profile_decoration','CHECK'),'verification category cover must differ from the checkmark product art');
 
   await assert.rejects(() => getProductArt('unknown','bad'), /Unknown Veygram product artwork/);
 }
