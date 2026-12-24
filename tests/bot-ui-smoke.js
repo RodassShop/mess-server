@@ -39,15 +39,17 @@ assert.ok(!store.includes('for(const item of categories)') && !store.includes('a
   'opening the store must not spam multiple category messages');
 assert.ok(bot.includes("artUrl('/bot-art/product/profile_decoration/verify.png')"),
   'the single verification category must have its own artwork');
+assert.ok(bot.includes("rules: artUrl('/bot-art/rules.jpg')") && bot.includes("promo: artUrl('/bot-art/promo.jpg')"), 'rules and promo must each use dedicated cover images');
+assert.ok(bot.includes("if(d==='rules')return photoCard(chat,msg,SHOP_ART.rules") && bot.includes("if(d==='promo'){customerStates.set(tgId,{type:'promo'});return photoCard(chat,msg,SHOP_ART.promo"), 'rules and promo screens must render separate image cards');
 assert.ok(bot.includes("if(d==='shop_numbers'||d==='anon')return photoCard"), 'numbers must open a category page before the digit choices');
 assert.ok(bot.includes("callback_data:'shop_numbers_4'") && bot.includes("callback_data:'shop_numbers_7'"), 'numbers category must offer both digit lengths');
 assert.ok(bot.includes("if(d==='shop_verify')") && bot.includes('Отметка верификации — Галочка') && bot.includes('Метка профиля SCAM') && bot.includes('Метка профиля FAKE'), 'verification must open its own category screen and use explicit product names');
 assert.ok(bot.includes("SCAM · 30 ⭐ / 30 ₽") && bot.includes("FAKE · 30 ⭐ / 30 ₽") && bot.includes("Галочка · 100 ⭐ / 120 ₽"), 'verification must contain all three products');
 assert.ok(!bot.includes('shop_marks') && !bot.includes('Знаки'), 'there must be no separate marks category or route');
 
-assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-05'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
+assert.ok(bot.includes("const ART_VERSION = '20261224-veygram-final-08'") && bot.includes("const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION"),
   'all storefront artwork URLs must be versioned to bypass Telegram cached images');
-assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-04"),
+assert.ok(server.includes("welcome.jpg?v=20261224-veygram-final-08"),
   'first-run login artwork must also use the refreshed image URL');
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
@@ -73,6 +75,7 @@ assert.ok(productArt.includes('sharp(Buffer.from(makeSvg(type, code)))'), 'produ
 assert.ok(productArt.includes('cache.set(key') && productArt.includes('async function getCoverArt'), 'product and cover artwork must be cached and available');
 assert.ok(productArt.includes('text x="600" y="92"') && productArt.includes('linearGradient id="metal"') && !productArt.includes('ЦИФРОВЫЕ ТОВАРЫ VEYGRAM'), 'product art must use the Russian Veygram design system');
 assert.ok(productArt.includes("k === 'SCAM' || k === 'SKAM'") && productArt.includes("'SCAM'"), 'SCAM must have its own correctly spelled artwork');
+assert.ok(productArt.includes("rules:['profile_decoration','RULES']") && productArt.includes("promo:['profile_decoration','PROMO']") && productArt.includes("verify:['profile_decoration','VERIFY_CATEGORY']"), 'rules, promo and verification category must each have distinct artwork');
 assert.ok(productArt.includes("k.match(/^ANON_(888\\d{4}|888\\d{7})$/)"),
   'each anonymous-number image must identify the exact 4- or 7-digit SKU');
 assert.ok(productArt.includes("numberValue = numberMatch ? '+' + numberMatch[1] : '+888'"),
@@ -97,7 +100,8 @@ assert.ok(bot.includes("const sellerContactText = (productTitle, paymentMethod='
 assert.ok(bot.includes("from.username?'@'+from.username:'(не указан)'") && bot.includes("sellerContactText(r.title)") && bot.includes("paymentMethod='(укажи удобный способ оплаты)'"), 'seller contact text must insert Telegram username and leave payment method for the buyer');
 assert.ok(!bot.includes('orderIdentity') && !bot.includes('getVeygramUsername'), 'seller message must not replace the buyer-entered Veygram username with database identity fields');
 assert.ok(bot.includes("const productArt=p=>artUrl('/bot-art/product/'+type+'/'+encodeURIComponent(p.code)+'.png')"), 'each number SKU must use its own matching artwork');
-assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)") && bot.includes('ensureNumberStock=async digits') && bot.includes('crypto.randomInt(0,10**digits)'), 'number pages must load the live inventory by selected length');
+assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)") && bot.includes('ensureNumberStock=async digits') && bot.includes('crypto.randomInt(0,10**digits)'), 'number pages must load/generate live inventory by selected length');
+assert.ok(bot.includes("length(regexp_replace(title,'[^0-9]','','g'))=3+$2") && bot.includes("length(regexp_replace(title,'[^0-9]','','g'))=3+$1"), 'four- and seven-digit number filters must use the exact suffix length');
 assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
 assert.ok(!bot.includes('LIMIT 50'), 'number catalogue must not impose a 50-item limit');
 assert.ok(bot.includes("artUrl('/bot-art/product/stars/STARS_'+amount+'.png')"), 'each Stars package must show its own quantity in the artwork');
