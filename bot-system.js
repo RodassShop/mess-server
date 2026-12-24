@@ -81,7 +81,7 @@ const money = (v,c) => `${v} ${c || ''}`.trim();
 
 // Stable public cover artwork for Telegram's native photo-card messages.
 const ART_BASE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://veygram.onrender.com').replace(/\/+$/, '');
-const ART_VERSION = '20261224-veygram-final-10';
+const ART_VERSION = '20261224-veygram-final-11';
 const artUrl = path => ART_BASE_URL + path + '?v=' + ART_VERSION;
 const SHOP_ART = {
  welcome: artUrl('/bot-art/welcome.jpg'),
@@ -124,18 +124,19 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  async function photoCard(chat, msg, photo, caption, keyboard) {
   const reply_markup = kb(keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
   const media = {type:'photo',media:photo,caption:veygramPremiumText(caption),parse_mode:'HTML'};
-  if (msg?.message_id) {
-   if (msg.photo?.length) {
-    try { return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup}); }
-    catch (error) { console.error('Shop card media edit failed:',error.message); }
-    try { return await customer('editMessageCaption',{chat_id:chat,message_id:msg.message_id,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup}); }
-    catch (error) { console.error('Shop card caption edit failed:',error.message); }
+  if (msg?.message_id && msg.photo?.length) {
+   try {
+    return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup});
+   } catch (error) {
+    // Never fall back to editMessageCaption here: that leaves the previous section's image in place.
+    console.error('Shop card media edit failed; replacing the card:',error.message);
    }
-   try { return await customer('editMessageText',{chat_id:chat,message_id:msg.message_id,text:veygramPremiumText(caption),parse_mode:'HTML',reply_markup}); }
-   catch (error) { console.error('Shop card text edit failed:',error.message); return null; }
   }
-  try { return await customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup}); }
-  catch (error) {
+  try {
+   const sent = await customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup});
+   if (msg?.message_id) await customer('deleteMessage',{chat_id:chat,message_id:msg.message_id}).catch(()=>{});
+   return sent;
+  } catch (error) {
    console.error('Shop card photo delivery failed:',error.message);
    return send(customer,chat,caption,keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
   }
@@ -244,7 +245,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    const priceLine=prices.length?prices.join('  ·  '):'Стоимость уточняется';
    const description=String(p.description||'Описание товара уточняется.').slice(0,420);
    const caption='<b>'+esc(p.title)+'</b>\n<i>'+category+'</i>\n\n'+esc(description)+'\n\n<b>Цена:</b> '+esc(priceLine);
-   const rows=[[{text:'Подробнее и купить',callback_data:'bproduct:'+p.code+':'+(digits||'')}]];
+   const rows=[[{text:'Подробнее',callback_data:'bproduct:'+p.code+':'+(digits||'')}]];
    if(i===r.rows.length-1){
     if(page>0)rows.push([{text:'‹ Предыдущая страница',callback_data:'blist:'+type+':'+(page-1)+(digits?':'+digits:'')}]);
     if((page+1)*8<n.rows[0].n)rows.push([{text:'Следующие товары ›',callback_data:'blist:'+type+':'+(page+1)+(digits?':'+digits:'')}]);
@@ -322,7 +323,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(!r.rowCount)return edit(customer,chat,msg.message_id,'Товар больше недоступен.');
  const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
  const digits=Number(productParts[2])||null;
- const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
+ const rows=[[{text:'Купить',callback_data:'bcheckout:'+p.code+':'+(digits||'')}]];
  const backList=p.product_type==='anonymous_number'
   ? 'blist:anonymous_number:0'+(digits?':'+digits:'')
   : 'blist:'+p.product_type+':0';
@@ -331,6 +332,15 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   ? '\n\nНомер закрепляется за тобой навсегда. Это не SIM-карта и не для SMS.'
   : p.product_type==='profile_decoration' ? '\n\nМетка приобретается навсегда.' : '';
  return photoCard(chat,msg,artUrl('/bot-art/product/'+p.product_type+'/'+encodeURIComponent(p.code)+'.png'),'<b>'+esc(p.title)+'</b>\n━━━━━━━━━━━━━━━━━━\n'+esc(p.description||'Описание товара уточняется.')+numberInfo+'\n\n<b>Выбери способ оплаты</b>\nПосле оформления продавец подтвердит оплату и выдачу.',rows);
+ }
+ if(d.startsWith('bcheckout:')){
+ const a=d.split(':'),r=await pool.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE',[a[1]]);
+ if(!r.rowCount)return send(customer,chat,'Товар больше недоступен.');
+ const p=r.rows[0],curr=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null);
+ if(!curr.length)return send(customer,chat,'Способы оплаты для этого товара пока не настроены.');
+ const rows=curr.map(k=>[{text:priceText(p.prices[k],k),callback_data:'bpay:'+p.code+':'+k}]);
+ rows.push([{text:'‹ Назад к товару',callback_data:'bproduct:'+p.code+':'+(Number(a[2])||'')}]);
+ return send(customer,chat,'<b>Оформление покупки</b>\\n'+esc(p.title)+'\\n\\nВыбери способ оплаты:',rows);
  }
  if(d.startsWith('bpay:')){
  const a=d.split(':'),u=await requireUser();if(!u)return;
@@ -375,7 +385,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  return;
  }
  const text=String(m.text||m.caption||'').trim();
- if(text==='/start'||text==='/menu'){customerStates.delete(tgId);return home();}
+ if(/^\\/(?:start|menu)(?:@\\w+)?(?:\\s|$)/.test(text)){customerStates.delete(tgId);return home();}
  const state=customerStates.get(tgId);
  if(state?.type==='custom_stars'){
  customerStates.delete(tgId);
