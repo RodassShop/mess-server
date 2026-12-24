@@ -10,13 +10,17 @@ function makeSvg(type, code) {
   const isScam = k === 'SCAM' || k === 'SKAM';
   const isNumber = type === 'anonymous_number';
   const isStars = type === 'stars';
+  const isWelcome = k === 'WELCOME';
+  const isCatalog = k === 'CATALOG';
   const accent = isCheck ? '#66E0C2' : isFake ? '#FF647D' : isScam ? '#FF8A58' : isNumber ? '#8EA9FF' : isStars ? '#FFD77A' : '#9AABFF';
   const accent2 = isCheck ? '#477BFF' : isFake ? '#A14EFF' : isScam ? '#E23D66' : isNumber ? '#43D5D0' : isStars ? '#F29A38' : '#4C63D8';
-  const eyebrow = isNumber ? 'VEYGRAM  /  PRIVATE IDENTITY' : isStars ? 'VEYGRAM  /  DIGITAL CURRENCY' : 'VEYGRAM  /  PROFILE COLLECTION';
-  const heading = isNumber ? 'ANONYMOUS NUMBER' : isStars ? 'VEYGRAM STARS' : isCheck ? 'VERIFICATION' : isFake ? 'FAKE' : isScam ? 'SCAM' : 'PROFILE EDITION';
-  const sub = isNumber ? 'A collectible identity for your profile' : isStars ? 'A brighter way to enjoy Veygram' : isCheck ? 'Verified profile edition' : isFake ? 'A bold statement for your profile' : isScam ? 'A distinctive profile label' : 'Make your profile unmistakable';
+  const eyebrow = isWelcome ? 'YOUR MESSENGER' : isCatalog ? 'THE VEYGRAM STORE' : isNumber ? 'PRIVATE IDENTITY' : isStars ? 'DIGITAL CURRENCY' : 'PROFILE COLLECTION';
+  const heading = isWelcome ? 'YOUR SPACE' : isCatalog ? 'THE STORE' : isNumber ? 'ANONYMOUS NUMBER' : isStars ? 'VEYGRAM STARS' : isCheck ? 'VERIFICATION' : isFake ? 'FAKE' : isScam ? 'SCAM' : 'PROFILE EDITION';
+  const sub = isWelcome ? 'One account. Your own world.' : isCatalog ? 'Find something that feels like yours' : isNumber ? 'A collectible identity for your profile' : isStars ? 'A brighter way to enjoy Veygram' : isCheck ? 'Verified profile edition' : isFake ? 'A bold statement for your profile' : isScam ? 'A distinctive profile label' : 'Make your profile unmistakable';
   let hero = '';
-  if (isNumber) {
+  if (isWelcome || isCatalog) {
+    hero = isWelcome ? `<circle cx="870" cy="326" r="205" fill="url(#halo)" opacity=".55"/><circle cx="870" cy="326" r="154" fill="#111A34" stroke="${accent}" stroke-opacity=".7" stroke-width="3"/><circle cx="870" cy="326" r="132" fill="url(#plate)" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="2"/><path d="M790 255 L870 402 L950 255" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="870" cy="326" r="205" fill="url(#halo)" opacity=".5"/><g transform="translate(670 155)"><rect x="0" y="0" width="170" height="170" rx="32" fill="url(#gold)" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3"/><path d="M85 34 L105 78 L153 82 L116 113 L128 160 L85 133 L42 160 L54 113 L17 82 L65 78Z" fill="#FFF8DE"/><rect x="190" y="100" width="170" height="170" rx="32" fill="#13213C" stroke="${accent}" stroke-width="3"/><path d="M220 130 H330 V240 H220Z" fill="none" stroke="#FFFFFF" stroke-width="8"/><path d="M244 186 L268 210 L310 160" fill="none" stroke="${accent}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><rect x="-18" y="195" width="170" height="170" rx="32" fill="#14203B" stroke="${accent2}" stroke-width="3"/><text x="67" y="300" text-anchor="middle" fill="#FFFFFF" font-size="54" font-weight="800">+888</text></g>`;
+  } else if (isNumber) {
     const digits = k.includes('7') ? '7 DIGITS' : '4 DIGITS';
     hero = `
       <ellipse cx="872" cy="514" rx="245" ry="34" fill="#020615" opacity=".58" filter="url(#shadow)"/>
@@ -93,4 +97,10 @@ async function getProductArt(type, code) {
   if (!cache.has(key)) cache.set(key, sharp(Buffer.from(makeSvg(type, code))).png({compressionLevel:9}).toBuffer());
   return cache.get(key);
 }
-module.exports = { getProductArt };
+async function getCoverArt(name) {
+  const map = {welcome:['profile_decoration','WELCOME'],catalog:['profile_decoration','CATALOG'],numbers:['anonymous_number','4'],stars:['stars','STARS'],verify:['profile_decoration','CHECK']};
+  const item = map[name];
+  if (!item) throw new Error('Unknown Veygram cover artwork');
+  return getProductArt(item[0],item[1]);
+}
+module.exports = { getProductArt, getCoverArt };
