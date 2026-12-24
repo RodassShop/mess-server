@@ -227,10 +227,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(page)rows.push([{text:'Назад',callback_data:'blist:'+type+':'+(page-1)}]);
  if((page+1)*8<n.rows[0].n)rows.push([{text:'Ещё ',callback_data:'blist:'+type+':'+(page+1)}]);
  rows.push([{text:'Главное меню',callback_data:'home'}]);
- const productLines=r.rows.map(x=>'• <b>'+esc(x.title)+'</b> — '+esc(priceText(x.prices?.RUB,'RUB'))+(x.description?'\\n  '+esc(String(x.description).slice(0,90)):'')).join('\\n');
+ const productLines=r.rows.map(x=>'• <b>'+esc(x.title)+'</b> — '+esc(x.prices?.RUB!=null?priceText(x.prices.RUB,'RUB'):'Цена уточняется')+(x.description?'\n  '+esc(String(x.description).slice(0,90)):'')).join('\n');
  const intro=type==='profile_decoration'
- ? '✦ <b>МЕТКИ VEYGRAM</b>\\n<i>Выбери оформление профиля</i>\\n\\n'+productLines+'\\n\\nПокупка навсегда · оформление через @'+esc(seller)
- : '⭐ <b>ЗВЁЗДЫ VEYGRAM</b>\\n<i>Пополнение аккаунта</i>\\n\\n'+productLines+'\\n\\nВыбери товар ниже — продавец подтвердит заказ и способ оплаты.';
+ ? '✦ <b>МЕТКИ VEYGRAM</b>\n<i>Выбери оформление профиля</i>\n\n'+productLines+'\n\nПокупка навсегда · оформление через @'+esc(seller)
+ : '⭐ <b>ЗВЁЗДЫ VEYGRAM</b>\n<i>Пополнение аккаунта</i>\n\n'+productLines+'\n\nВыбери товар ниже — продавец подтвердит заказ и способ оплаты.';
  rows.push([{text:'‹ В магазин',callback_data:'catalog'}]);
  return photoCard(chat,msg,type==='profile_decoration'?SHOP_ART.verify:SHOP_ART.stars,intro,rows);
  };
