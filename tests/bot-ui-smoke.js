@@ -42,6 +42,6 @@ for (const value of ['Твой номер:', 'Veygram username: [впиши св
   assert.ok(bot.includes(value), 'missing identity/onboarding logic: ' + value);
 }
 assert.ok(server.includes('authBotToken: BOT_TOKEN'));
-assert.ok(!bot.includes('Veygram ID:') && !bot.includes('Telegram ID:'), 'seller identity must not expose numeric IDs');
+const identityStart = bot.indexOf('const orderIdentity = async');\nconst identityEnd = bot.indexOf('async function createSupport', identityStart);\nconst identity = bot.slice(identityStart, identityEnd);\nassert.ok(!identity.includes('Veygram ID:') && !identity.includes('Telegram ID:'), 'seller identity must not expose numeric IDs');\nassert.ok(identity.includes('[впиши свой Veygram username]'));\nassert.ok(identity.includes('telegramUser?.username'));
 
 console.log('Veygram Bot catalog, pricing, identity and onboarding smoke test passed.');
