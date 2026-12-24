@@ -230,7 +230,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const rouletteCard=async(digits,cardMsg=msg)=>{
   const label=digits===4?'4 цифры':'7 цифр';
   return photoCard(chat,cardMsg,SHOP_ART.numbers,
-   '<b>🎰 РУЛЕТКА АНОНИМНЫХ НОМЕРОВ</b>\\n\\nФормат: <b>+888 · '+label+'</b>\\n\\nНажми «Крутить» — рулетка выберет один свободный номер. Красивые комбинации тоже могут выпасть!\\n\\n<code>+888  ••••</code>\\n\\n<i>Номер не закрепляется за тобой, пока ты не оформишь покупку.</i>',
+   '<b>🎰 РУЛЕТКА АНОНИМНЫХ НОМЕРОВ</b>\n\nФормат: <b>+888 · '+label+'</b>\n\nНажми «Крутить» — рулетка выберет один свободный номер. Красивые комбинации тоже могут выпасть!\n\n<code>+888  ••••</code>\n\n<i>Номер не закрепляется за тобой, пока ты не оформишь покупку.</i>',
    [[{text:'🎰 Крутить',callback_data:'roulette_spin:'+digits}],
     [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}],
     [{text:'‹ В магазин',callback_data:'catalog'}]]);
@@ -242,9 +242,9 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    [digits]);
   if(!picked.rowCount)return edit(customer,chat,cardMsg.message_id,'Свободные номера временно закончились. Попробуй ещё раз позже.',[[{text:'‹ Назад',callback_data:'shop_numbers'}]]);
   const p=picked.rows[0];
-  const suffix=p.title.replace(/\\D/g,'').slice(3);
+  const suffix=p.title.replace(/\D/g,'').slice(3);
   const rolling=async value=>edit(customer,chat,cardMsg.message_id,
-   '<b>🎰 РУЛЕТКА НОМЕРОВ</b>\\n\\n<code>+888 '+value+'</code>\\n\\n<i>Ищем свободную комбинацию…</i>',
+   '<b>🎰 РУЛЕТКА НОМЕРОВ</b>\n\n<code>+888 '+value+'</code>\n\n<i>Ищем свободную комбинацию…</i>',
    [[{text:'⏳ Крутим…',callback_data:'roulette_spin:'+digits}]]);
   for(let i=0;i<5;i++){
    const fake=String(crypto.randomInt(0,10**digits)).padStart(digits,'0');
@@ -253,7 +253,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   }
   const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k)).join(' / ');
   return edit(customer,chat,cardMsg.message_id,
-   '<b>✨ ТЕБЕ ВЫПАЛ НОМЕР!</b>\\n\\n<code>+888 '+suffix+'</code>\\n\\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\\n\\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
+   '<b>✨ ТЕБЕ ВЫПАЛ НОМЕР!</b>\n\n<code>+888 '+suffix+'</code>\n\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\n\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
    [[{text:'🛒 Купить этот номер',callback_data:'bproduct:'+p.code+':'+digits}],
     [{text:'🎰 Крутить ещё',callback_data:'roulette_spin:'+digits}],
     [{text:'‹ Выбрать другой формат',callback_data:'shop_numbers'}]]);
