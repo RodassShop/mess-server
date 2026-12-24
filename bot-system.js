@@ -79,10 +79,17 @@ function veygramPremiumKeyboard(rows) {
 const kb = rows => ({inline_keyboard: veygramPremiumKeyboard(rows)});
 const money = (v,c) => `${v} ${c || ''}`.trim();
 
-function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
+function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone, authBotToken, tgApi='https://api.telegram.org', onStarsCredit=()=>{}, grantPremium=async()=>false}={}) {
  const customer = makeBotApi(customerToken, tgApi);
  const admin = makeBotApi(adminToken, tgApi);
  const customerStates = new Map();
+ let authBotLinkPromise;
+ const authBotUrl = async () => {
+  if (!authBotToken) return null;
+  if (!authBotLinkPromise) authBotLinkPromise = fetch(tgApi+'/bot'+authBotToken+'/getMe')
+   .then(r=>r.json()).then(r=>r.ok&&r.result?.username?'https://t.me/'+r.result.username+'?start=choose_number':null).catch(()=>null);
+  return authBotLinkPromise;
+ };
  const sendFile = (chatId, message, toCustomer) => relay({api:tgApi, fromToken:toCustomer?adminToken:customerToken, toToken:toCustomer?customerToken:adminToken, chatId, message});
  const { onAdmin, notify } = createAdminHandler(pool, {admin, customer, sendFile, adminId, adminPhone, onStarsCredit, grantPremium});
 
@@ -103,6 +110,14 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const r = await pool.query(`SELECT id,name,username,phone FROM users WHERE id=$1 LIMIT 1`,[String(tgId)]);
  return r.rows[0] || null;
  }
+ async function getVeygramUsername(userId) {
+  const r = await pool.query("SELECT username FROM usernames WHERE user_id=$1 AND source='veygram_marketplace' AND status='owned' UNION SELECT username FROM bot_usernames WHERE owner_user_id=$1 AND active=TRUE ORDER BY username LIMIT 1",[String(userId)]);
+  return r.rows[0]?.username || null;
+ }
+ const orderIdentity = async (user, telegramUser) => {
+  const username = user ? await getVeygramUsername(user.id) : null;
+  return 'Veygram ID: '+(user?.id||'не зарегистрирован')+'\\nVeygram username: '+(username?'@'+username:'не установлен')+'\\nTelegram username: '+(telegramUser?.username?'@'+telegramUser.username:'не указан')+'\\nTelegram ID: '+(telegramUser?.id||'не указан');
+ };
  async function createSupport(userId, text, msg) {
  const c = await pool.connect();
  try {
@@ -131,10 +146,16 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [{text:'Магазин',callback_data:'catalog'}],
  [{text:'Промокод',callback_data:'promo'}],
  ];
- const homeText=linked
+ const registered=!!(linked&&linked.phone);
+ const homeText=registered
  ? '<b>VEYGRAM</b>\n'+esc(settings.get('welcome'))+'\n\nВыбери нужный раздел.'
- : '<b>VEYGRAM</b>\nМагазин цифровых товаров и сервисов.\n\nДля покупок сначала зарегистрируйся через основной бот авторизации Veygram и бесплатно выбери номер +7, +1 или +380. После регистрации вернись сюда.';
- const home=id=>id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
+ : '<b>Добро пожаловать в Veygram!</b>\nПеред началом выбери бесплатный номер для входа: +7, +1 или +380. После выбора вернись сюда — магазин будет привязан к твоему Veygram ID.';
+ const home=async id=>{
+  if(registered) return id?edit(customer,chat,id,homeText,menu):send(customer,chat,homeText,menu);
+  const auth=await authBotUrl();
+  const rows=auth?[[{text:'Выбрать бесплатный номер',url:auth}],[{text:'Промокод',callback_data:'promo'}]]:[[{text:'Промокод',callback_data:'promo'}]];
+  return id?edit(customer,chat,id,homeText,rows):send(customer,chat,homeText,rows);
+ };
  const store=id=>edit(customer,chat,id,
  '<b>Магазин Veygram</b>\nВыбери категорию:',[
  [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'}],
@@ -144,15 +165,17 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  [{text:'Назад',callback_data:'home'}]
  ]);
  const requireUser=async()=>{
- if(linked)return linked;
- await send(customer,chat,'Сначала зарегистрируйся через основной бот Veygram и бесплатно выбери номер +7, +1 или +380. После регистрации вернись сюда — аккаунт привяжется автоматически.',[[{text:'Главное меню',callback_data:'home'}]]);
+ if(linked&&linked.phone)return linked;
+ const auth=await authBotUrl();
+ const rows=auth?[[{text:'Выбрать бесплатный номер',url:auth}],[{text:'Главное меню',callback_data:'home'}]]:[[{text:'Главное меню',callback_data:'home'}]];
+ await send(customer,chat,'Сначала выбери бесплатный номер Veygram: +7, +1 или +380. Открой бот авторизации, выбери код страны и вернись сюда.',rows);
  return null;
  };
  const products=async(type,page=0)=>{
  const r=await pool.query("SELECT code,title,description,prices,quantity_available FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0) ORDER BY id LIMIT 8 OFFSET $2",[type,page*8]);
  const n=await pool.query("SELECT count(*)::int n FROM bot_products WHERE active=TRUE AND product_type=$1 AND (quantity_available IS NULL OR quantity_available>0)",[type]);
  if(!r.rows.length && type==='profile_decoration'){
- const note='Здравствуйте! Хочу заказать метку верификации Veygram.\\nVeygram ID: '+(linked?.id||'укажу вручную')+'\\nVeygram username: '+(linked?.username?'@'+linked.username:'не указан')+'\\nTelegram: '+(from.username?'@'+from.username:'не указан')+'\\nЖелаемая метка: [указать]\\nСпособ оплаты: [указать способ оплаты]';
+ const note='Здравствуйте! Хочу заказать метку верификации Veygram.\\n' + await orderIdentity(linked,from) + '+'\\nЖелаемая метка: [указать]\\nСпособ оплаты: [указать способ оплаты]';
  return edit(customer,chat,msg.message_id,'<b>Верификация Veygram</b>\\nМетки приобретаются через продавца. Напиши, какая метка тебе нужна, и уточни доступность.',
  [[{text:'Запросить метку',url:sellerUrl(note)}],[{text:'Назад в магазин',callback_data:'catalog'}]]);
  }
