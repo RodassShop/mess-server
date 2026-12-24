@@ -59,9 +59,9 @@ async function main() {
       }
     });
     const rules = calls.slice(beforeRules).find(x => x.method === 'editMessageText');
-    assert.ok(rules, 'rules button must open a rules page');
+    assert.ok(rules, 'rules button must edit the active message');
     assert.ok(rules.body.text.includes('ПРАВИЛА VEYGRAM'));
-    assert.ok(rules.body.text.includes('После подтверждённой передачи цифрового товара возврат может быть невозможен'));
+    assert.ok(rules.body.text.includes('возврат может быть ограничен применимыми правилами и законом'));
     console.log('Veygram Bot callback navigation and rules tests passed.');
   } finally {
     global.fetch = originalFetch;
