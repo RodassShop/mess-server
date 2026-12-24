@@ -21,12 +21,15 @@ for (const value of ['+888', 'Veygram Stars', 'Знаки', 'Верификац�
   'shop_numbers_4', 'shop_numbers_7', 'shop_stars', 'mark_buy:FAKE', 'mark_buy:SKAM', 'mark_buy:CHECK']) {
   assert.ok(store.includes(value), 'missing visual category/product card: ' + value);
 }
-assert.ok((store.match(/await photoCard\(chat,null,art,/g)||[]).length === 1,
-  'store must send its banner before the category cards');
+assert.ok(store.includes("callback_data:'shop_numbers_4'") && store.includes("callback_data:'shop_stars'") &&
+  store.includes("callback_data:'shop_marks'") && store.includes("callback_data:'shop_verify'"),
+  'store must show four category navigation buttons on one visual card');
+assert.ok(!store.includes('for(const item of categories)') && !store.includes('await photoCard(chat,null,art'),
+  'opening the store must not spam multiple category messages');
 assert.ok(store.includes("'/bot-art/product/") || store.includes("'/bot-art/product/") || store.includes("'/bot-art/product/"),
   'store category artwork must be product-specific');
-assert.ok(store.includes("ART_BASE_URL+'/bot-art/product/'+item.kind+'/'+encodeURIComponent(item.code)+'.png'"),
-  'each category card must use its own generated artwork');
+assert.ok(bot.includes("if(d==='shop_verify')"), 'verification must open its own category screen');
+assert.ok(bot.includes("if(d==='shop_marks')"), 'marks must open their own category screen');
 
 assert.ok(bot.includes('async function photoCard'), 'shop must render native Telegram photo cards');
 assert.ok(bot.includes("customer('sendPhoto'"), 'shop cards must use sendPhoto');
