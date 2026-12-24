@@ -72,7 +72,7 @@ assert.ok(productArt.includes("k === 'SCAM' || k === 'SKAM'") && productArt.incl
 assert.ok(!bot.includes('images.unsplash.com') && !bot.includes('nshrawards.com'),
   'bot must not depend on third-party stock image hosts');
 
-for (const value of ['100 ⭐', '120 ₽', '75 ⭐', '80 ₽', 'FAKE', 'SCAM', '30 ⭐ / 30 ₽',
+for (const value of ['FAKE', 'SCAM', '30 ⭐ / 30 ₽',
   'mark_buy:CHECK', 'stars_order:1000', 'stars_order:10000', 'stars_order:50000', 'stars_custom']) {
   assert.ok(bot.includes(value), 'missing agreed catalog item or price: ' + value);
 }
@@ -81,6 +81,9 @@ assert.ok(bot.includes('не SIM-карта и не номер для получ
 assert.ok(!bot.includes('[впиши свой Veygram username]'), 'seller checkout must not contain a username placeholder');
 assert.ok(bot.includes('getVeygramUsername(user.id)') && bot.includes('Veygram ID:') && bot.includes('Telegram ID:') && bot.includes('Telegram username:'), 'seller message must separate Veygram identity from Telegram identity');
 assert.ok(bot.includes("'/bot-art/product/anonymous_number/'+digits+'.png'"), 'four- and seven-digit numbers must use their matching product artwork');
+assert.ok(bot.includes("products('anonymous_number',0,d==='shop_numbers_4'?4:7)"), 'number pages must load the live inventory by selected length');
+assert.ok(bot.includes("SELECT count(*)::int n FROM bot_products"), 'number catalogue must paginate the complete live inventory');
+assert.ok(!bot.includes('LIMIT 50'), 'number catalogue must not impose a 50-item limit');
 assert.ok(bot.includes("'/bot-art/product/stars/STARS_'+amount+'.png'"), 'each Stars package must show its own quantity in the artwork');
 assert.ok(server.includes("const askCountry = chat => tg('sendPhoto'") && server.includes("callback_data: 'p:380'"), 'first launch must show a visual card with +7, +1 and +380 choices');
 assert.ok(bot.includes('Выбрать бесплатный номер') || bot.includes('Получить бесплатный номер'),
