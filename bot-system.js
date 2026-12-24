@@ -182,8 +182,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  ];
  const registered=!!(linked&&linked.phone);
  const homeText=registered
-  ? '<b>VEYGRAM</b>  ·  <b>ТВОЙ АККАУНТ</b> 💜\\n\\nС возвращением! Аккаунт активен.\\n\\nТвой номер — нажми на него, чтобы скопировать:\\n\\nВ магазине доступны номера +888, звёзды Veygram и отметки профиля. Промокод можно активировать в любой момент.'
-  : '<b>VEYGRAM</b>  ·  <b>ДОБРО ПОЖАЛОВАТЬ</b> 💜\\n\\nПолучи бесплатный номер Veygram: выбери код страны <b>+7, +1 или +380</b> в боте авторизации.\\n\\nЗатем вернись сюда — сможешь открыть магазин и активировать промокод.';
+  ? '<b>VEYGRAM</b>\n<i>ТВОЙ АККАУНТ АКТИВЕН</i>\n\nТвой номер — нажми на кнопку ниже, чтобы скопировать его.\n\nОткрой магазин, чтобы выбрать номер +888, звёзды или отметку профиля.'
+  : '<b>VEYGRAM</b>\n<i>ТВОЁ ЦИФРОВОЕ ПРОСТРАНСТВО</i>\n\nНачни с бесплатного номера. Выбери код страны <b>+7, +1 или +380</b> в боте авторизации — и возвращайся сюда.\n\nЗдесь тебя ждут магазин Veygram и промокоды.';
   const home=async (id,msg)=>{
    if(registered) return photoCard(chat,msg,SHOP_ART.welcome,homeText,[
     [{text:String(linked.phone),copy_text:{text:String(linked.phone)}}],
@@ -196,11 +196,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
    return photoCard(chat,msg,SHOP_ART.welcome,homeText,rows);
   };
   const store=msg=>photoCard(chat,msg,SHOP_ART.catalog,
-  '🛍 <b>МАГАЗИН VEYGRAM</b>\nВыбери категорию:',
+  '🛍 <b>МАГАЗИН VEYGRAM</b>\nЦифровые товары для твоего профиля.\n\nВыбери нужный раздел:',
   [
   [{text:'+888 · 4 цифры',callback_data:'shop_numbers_4'},{text:'+888 · 7 цифр',callback_data:'shop_numbers_7'}],
-  [{text:'Верификация',callback_data:'shop_marks'}],
-  [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'}],
+  [{text:'⭐ Звёзды Veygram',callback_data:'shop_stars'},{text:'✓ Отметки профиля',callback_data:'shop_marks'}],
   [{text:'‹ Главное меню',callback_data:'home'}]
   ]);
   const requireUser=async()=>{
