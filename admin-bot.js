@@ -227,7 +227,7 @@ function createAdminHandler(pool, { admin, customer, sendFile, adminId, adminPho
           }
           if (!x) return show('Эта заявка уже закрыта.', [back('botrequests', 'К заявкам')]);
           await audit(tgId, 'request_completed', 'request', id);
-          await customer('sendMessage', { chat_id: String(x.telegram_id), text: 'Заявка Veygram #' + id + ' выполнена. Товар добавлен в ваш аккаунт.' }).catch(() => {});
+          // Customer bot keeps its existing single message; do not send a second notification.
           return show('Готово: товар выдан, покупатель получил сообщение.', [back('botrequests', 'К заявкам'), back()]);
         }
         case 'botcancel':
@@ -245,7 +245,7 @@ function createAdminHandler(pool, { admin, customer, sendFile, adminId, adminPho
           });
           if (!x) return show('Эта заявка уже закрыта.', [back('botrequests', 'К заявкам')]);
           await audit(tgId, 'request_cancelled', 'request', id, { reason });
-          await customer('sendMessage', { chat_id: String(x.telegram_id), text: 'Заявка Veygram #' + id + ' отменена: ' + reason + '.' }).catch(() => {});
+          // Customer bot keeps its existing single message; do not send a second notification.
           return show('Заявка отменена, товар снова в продаже.', [back('botrequests', 'К заявкам'), back()]);
         }
         case 'stats': {
