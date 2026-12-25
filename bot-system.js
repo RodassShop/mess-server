@@ -313,7 +313,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const showRequest=async r=>{
    const note=sellerContactText(r.title,paymentLabel(r.currency));
   if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
-  return photoCard(chat,msg,artUrl('/bot-art/product/'+r.product_type+'/'+encodeURIComponent(r.code)+'.png'),'<b>ЗАКАЗ #'+r.id+' ОФОРМЛЕН</b>\n\n'+esc(r.title)+'\n\n<b>К оплате:</b> '+esc(priceText(r.total,r.currency))+'\n<b>Способ оплаты:</b> '+esc(paymentLabel(r.currency))+'\n\nНапиши продавцу — данные заказа и выбранная оплата уже будут в сообщении. Оплата проходит напрямую с продавцом.',
+  return photoCard(chat,msg,artUrl('/bot-art/product/'+r.product_type+'/'+encodeURIComponent(r.code)+'.png'),'<b>'+esc(r.title)+'</b>\n\nПерейди к продавцу, чтобы согласовать оплату и получение.',
   [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'‹ В магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  };
  if(q){
