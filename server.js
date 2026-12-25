@@ -349,6 +349,14 @@ async function initDb() {
 
   await importLegacyUsers();
   await importLegacyUsernames();
+  const usedVeygramIds = new Set();
+  let identityChanged = false;
+  for (const u of Object.values(db.users)) {
+    let id = String(u.veygramId || '');
+    if (!id || usedVeygramIds.has(id)) { do { id = String(crypto.randomInt(100000000, 999999999)); } while (usedVeygramIds.has(id)); u.veygramId = id; identityChanged = true; }
+    usedVeygramIds.add(id);
+  }
+  if (identityChanged) await save();
   await settings.init(pool);
   dbReady = true;
   console.log('Database initialization complete');
@@ -396,7 +404,8 @@ slice|🍰|Торт-кусочек|220|20000`.split('\n').map(l => { const [id, 
 const GIFT = Object.fromEntries(GIFTS.map(g => [g.id, g]));
 GIFTS.forEach(g => { if (g.total && db.left[g.id] === undefined) db.left[g.id] = g.total; });
 const addMsg = (from, to, text, gift) => { db.msgs.push({ id: crypto.randomUUID(), from, to, text: text || '', gift: gift || '', t: Date.now(), edited: false }); };
-const pub = u => ({ phone: u.phone, name: u.name, username: u.username || '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.id });
+const pub = u => ({ phone: u.phone, name: u.name, username: '', bio: u.bio || '', stars: u.stars || 0, ton: u.ton || 0, premium: (u.premiumUntil || 0) > Date.now() ? u.premiumUntil : 0, gifts: u.gifts || [], id: u.veygramId || null, veygramId: u.veygramId || null });
+const internalUserId = value => { const key = String(value || ''); if (db.users[key]) return key; const found = Object.values(db.users).find(u => String(u.veygramId || '') === key); return found ? String(found.id) : null; };
 const digits = s => String(s || '').replace(/\D/g, '');
 const fmt = p => p.startsWith('380') && p.length === 12
   ? `+380 ${p.slice(3, 5)} ${p.slice(5, 8)} ${p.slice(8, 10)} ${p.slice(10)}`
@@ -428,7 +437,6 @@ async function ensureUser(from) {
   let u = db.users[from.id];
   if (!u) u = db.users[from.id] = { id: from.id, name: from.first_name || 'Пользователь', phone: null, stars: 0 };
   u.contacts = Array.isArray(u.contacts) ? u.contacts : [];
-  u.username = from.username || u.username || null;
   if (ADMIN_ID && String(from.id) === ADMIN_ID && /^\d{3,6}$/.test(ADMIN_PHONE) && u.phone !== ADMIN_PHONE && (!db.phones[ADMIN_PHONE] || db.phones[ADMIN_PHONE] === u.id)) {
     if (u.phone) delete db.phones[u.phone]; u.phone = ADMIN_PHONE; db.phones[ADMIN_PHONE] = u.id;
   }
@@ -785,7 +793,7 @@ const server = http.createServer(async (req, res) => {
          SELECT product_title AS asset_code FROM bot_purchase_requests
            WHERE user_id=$1 AND product_type='anonymous_number' AND status='completed'
          ORDER BY asset_code DESC`, [String(me.id)]);
-      return json(res, 200, { ...pub(me),
+      return json(res, 200, { ...pub(me), isAdmin: !!(ADMIN_ID && String(me.id) === String(ADMIN_ID)),
         usernames: names.rows.map(r => r.username), numbers: numbers.rows.map(r => r.asset_code) });
     }
     if (req.method === 'POST' && url === '/api/profile') {
@@ -816,8 +824,8 @@ const server = http.createServer(async (req, res) => {
       const term = String(q.get('q') || '').trim().replace(/^@/, '').toLowerCase().slice(0, 64);
       if (term.length < 2) return json(res, 200, []);
       const found = Object.values(db.users).filter(u => String(u.id) !== String(me.id) &&
-        ((u.name || '').toLowerCase().includes(term) || (u.username || '').toLowerCase().includes(term) || (digits(term).length > 0 && digits(u.phone).includes(digits(term)))))
-        .slice(0, 50).map(u => ({ id: u.id, name: u.name || 'Пользователь', username: u.username || '', last: '', t: 0 }));
+        ((u.name || '').toLowerCase().includes(term) || String(u.veygramId || '').includes(term)))
+        .slice(0, 50).map(u => ({ id: u.veygramId, name: u.name || 'Пользователь', username: '', last: '', t: 0 }));
       return json(res, 200, found);
     }
     if (req.method === 'POST' && url === '/api/logout') {
@@ -828,7 +836,7 @@ const server = http.createServer(async (req, res) => {
       const contacts = (me.contacts || [])
         .map(id => db.users[id])
         .filter(u => u && u.phone)
-        .map(u => ({ phone: u.phone, name: u.name || 'Пользователь', last: '', t: 0 }));
+        .map(u => ({ id: u.veygramId, name: u.name || 'Пользователь', username: '', last: '', t: 0 }));
       return json(res, 200, contacts);
     }
     if (req.method === 'POST' && url === '/api/contacts') {
@@ -862,7 +870,7 @@ const server = http.createServer(async (req, res) => {
       await save(); return json(res, 200, { stars: me.stars });
     }
     if (req.method === 'POST' && url === '/api/msg') {
-      const b = await readBody(req), to = b.toId ? db.users[String(b.toId)]?.id : db.phones[digits(b.to)], text = String(b.text || '').trim().slice(0, 4000);
+      const b = await readBody(req), to = b.toId ? internalUserId(b.toId) : db.phones[digits(b.to)], text = String(b.text || '').trim().slice(0, 4000);
       if (!to) return json(res, 404, { error: 'Получатель не найден.' });
       if (!text) return json(res, 400, { error: 'Пустое сообщение.' });
       addMsg(me.id, to, text); await save(); return json(res, 200, { ok: true });
@@ -887,12 +895,12 @@ const server = http.createServer(async (req, res) => {
       for (const m of db.msgs) {
         if (m.from !== me.id && m.to !== me.id) continue;
         const other = m.from === me.id ? m.to : m.from, u = db.users[other]; if (!u) continue;
-        c.set(other, { id: u.id, phone: u.phone, name: other === me.id ? 'Избранное' : u.name, last: m.text || '🎁 Подарок', t: m.t });
+        c.set(other, { id: u.veygramId, name: other === me.id ? 'Избранное' : u.name, last: m.text || '🎁 Подарок', t: m.t });
       }
       return json(res, 200, [...c.values()].sort((x, y) => y.t - x.t));
     }
     if (req.method === 'GET' && url === '/api/msgs') {
-      const o = q.get('withId') ? db.users[String(q.get('withId'))]?.id : db.phones[digits(q.get('with'))]; if (!o) return json(res, 404, { error: 'Не найдено.' });
+      const o = q.get('withId') ? internalUserId(q.get('withId')) : db.phones[digits(q.get('with'))]; if (!o) return json(res, 404, { error: 'Не найдено.' });
       const out = db.msgs.filter(m => (m.from === me.id && m.to === o) || (m.from === o && m.to === me.id)).slice(-200)
         .map(m => ({ id: m.id, me: String(m.from) === String(me.id), text: m.text, gift: m.gift, edited: !!m.edited, t: m.t }));
       return json(res, 200, { name: o === me.id ? 'Избранное' : db.users[o].name, msgs: out });
@@ -914,13 +922,12 @@ const server = http.createServer(async (req, res) => {
       const term = String(q.get('q') || '').trim().replace(/^@/, '').toLowerCase();
       const users = Object.values(db.users).filter(u =>
         !term ||
-        String(u.id).includes(term) ||
+        String(u.veygramId || '').includes(term) ||
         (u.name || '').toLowerCase().includes(term) ||
-        (u.username || '').toLowerCase().includes(term) ||
         digits(u.phone).includes(digits(term))
       ).slice(0, 100).map(u => ({
-        id: u.id, name: u.name || 'Пользователь',
-        username: u.username || '', phone: u.phone || '',
+        id: u.veygramId, name: u.name || 'Пользователь',
+        username: '', phone: u.phone || '',
         stars: Number(u.stars) || 0, ton: Number(u.ton) || 0,
         premiumUntil: Number(u.premiumUntil) || 0,
         gifts: Array.isArray(u.gifts) ? u.gifts.length : 0
@@ -928,11 +935,11 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, users);
     }
     if (req.method === 'GET' && url === '/api/admin/user') {
-      const id = String(q.get('id') || '');
-      const u = db.users[id];
+      const id = internalUserId(q.get('id'));
+      const u = id ? db.users[id] : null;
       if (!u) return json(res, 404, { error: 'Пользователь не найден.' });
       return json(res, 200, {
-        id: u.id, name: u.name, username: u.username || '',
+        id: u.veygramId, name: u.name, username: '',
         phone: u.phone || '', bio: u.bio || '',
         stars: Number(u.stars) || 0, ton: Number(u.ton) || 0,
         premiumUntil: Number(u.premiumUntil) || 0,
@@ -941,7 +948,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url === '/api/admin/balance') {
       const b = await readBody(req);
-      const u = db.users[String(b.id || '')];
+      const u = db.users[internalUserId(b.id) || ''];
       if (!u) return json(res, 404, { error: 'Пользователь не найден.' });
       const ds = b.starsDelta === undefined ? 0 : Number(b.starsDelta);
       const dt = b.tonDelta === undefined ? 0 : Number(b.tonDelta);
@@ -955,7 +962,7 @@ const server = http.createServer(async (req, res) => {
       u.stars = stars;
       u.ton = ton;
       await save();
-      return json(res, 200, { ok: true, id: u.id, stars, ton });
+      return json(res, 200, { ok: true, id: u.veygramId, stars, ton });
     }
     json(res, 404, { error: 'Не найдено' });
   } catch (e) { console.error(e); json(res, 500, { error: 'Ошибка сервера' }); }
