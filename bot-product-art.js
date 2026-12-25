@@ -15,8 +15,8 @@ function makeSvg(type, code) {
   const isRules = k === 'RULES';
   const isVerifyCategory = k === 'VERIFY_CATEGORY';
   const isPromo = k === 'PROMO';
-  const accent = isCheck ? '#56E5C5' : isFake ? '#B99AFF' : isScam ? '#FF916D' : isNumber ? '#79C8FF' : isStars ? '#FFD36D' : isRules || isVerifyCategory ? '#75B8FF' : isPromo ? '#FFB86B' : '#9D91FF';
-  const accent2 = isCheck ? '#268FBE' : isFake ? '#7554D9' : isScam ? '#D94E62' : isNumber ? '#39BDB7' : isStars ? '#E99B3E' : isRules || isVerifyCategory ? '#355F9E' : isPromo ? '#C65E42' : '#5267C9';
+  const accent = isCheck ? '#55F0D0' : isFake ? '#C5A2FF' : isScam ? '#FF806F' : isNumber ? '#59D7FF' : isStars ? '#FFE08A' : isRules ? '#83C7FF' : isVerifyCategory ? '#8E9CFF' : isPromo ? '#FFBE72' : '#A994FF';
+  const accent2 = isCheck ? '#258EBD' : isFake ? '#7950E8' : isScam ? '#D84D73' : isNumber ? '#3A9FEA' : isStars ? '#E88D38' : isRules ? '#426FBC' : isVerifyCategory ? '#4C59C7' : isPromo ? '#D66B59' : '#5267D8';
   const numberMatch = k.match(/^ANON_(888\d{4}|888\d{7})$/);
   const numberValue = numberMatch ? '+' + numberMatch[1] : '+888';
   const digitCount = numberMatch ? numberMatch[1].length - 3 : (k === 'NUMBER_7' || k === '7' ? 7 : 4);
