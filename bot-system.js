@@ -137,8 +137,20 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
     } catch (error) {
      const message=String(error?.message||'');
      if (/message is not modified/i.test(message)) return {ok:true,result:{message_id:msg.message_id}};
-     console.error('Veygram single-card media edit failed:',message);
-     throw error;
+     // Keep the same photo message interactive even if Telegram rejects media replacement.
+     try {
+      const captionResult=await customer('editMessageCaption',{
+       chat_id:chat,message_id:msg.message_id,
+       caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup
+      });
+      console.warn('Veygram media edit used same-message caption fallback:',message);
+      return captionResult;
+     } catch (captionError) {
+      const captionMessage=String(captionError?.message||'');
+      if (/message is not modified/i.test(captionMessage)) return {ok:true,result:{message_id:msg.message_id}};
+      console.error('Veygram single-card edit failed:',{media:message,caption:captionMessage});
+      throw captionError;
+     }
     }
    }
    // The only sendPhoto path is the first /start response; every button navigation edits it.
@@ -307,7 +319,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  if(q){
  await customer('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{});
  const d=String(q.data||'');
- if(!registered && ['catalog','shop_numbers','shop_numbers_4','shop_numbers_7','shop_stars','shop_verify'].includes(d)) return requireUser();
+  // Browsing the storefront is public; registration is required only when placing an order.
  if(d==='home'){customerStates.delete(tgId);return home(msg.message_id,msg);}
  if(d==='catalog')return store(msg);
  if(d==='rules')return photoCard(chat,msg,SHOP_ART.rules,
