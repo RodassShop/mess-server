@@ -118,7 +118,12 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  catch (error) {
   try { return await api('editMessageCaption', {chat_id:chat,message_id:messageId,
    caption:veygramPremiumText(text),parse_mode:'HTML',reply_markup:payload.reply_markup}); }
-  catch { return send(api,chat,text,keyboard); }
+  catch {
+   // Keep one visible card if Telegram rejects both text and caption edits.
+   const replacement = await send(api,chat,text,keyboard);
+   if (messageId) await api('deleteMessage',{chat_id:chat,message_id:messageId}).catch(()=>{});
+   return replacement;
+  }
  }
  }
  async function photoCard(chat, msg, photo, caption, keyboard) {
