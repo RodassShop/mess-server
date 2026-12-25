@@ -40,8 +40,15 @@ assert.ok(!/text:'[^']*[✓✦👑⭐+]/.test(store), 'category labels must not 
 
 assert.ok(bot.includes('async function photoCard') &&
   bot.includes("customer('editMessageMedia'") &&
-  bot.includes("customer('sendPhoto'"),
-  'shop must edit the current photo card in place and only create the first card when needed');
+  bot.includes("// The only sendPhoto path is the first /start response") &&
+  bot.includes("if (!msg.photo?.length) throw new Error") &&
+  !bot.includes("replacing the card") &&
+  !bot.includes("const replacement = await send"),
+  'button navigation must edit the original photo card and must never replace it with a new message');
+assert.ok(bot.includes("A failed edit must never create a replacement message") &&
+  !bot.includes("await send(api,chat,text,keyboard)") &&
+  !bot.includes("await customer('deleteMessage'"),
+  'failed edits must not send a replacement or delete the original card');
 assert.ok(bot.includes("const ART_VERSION = '20261225-veygram-refresh-14'"),
   'refreshed artwork must use a new cache version');
 assert.ok(art.includes("welcome: {a:[91,78,226],b:[35,174,207]") &&
