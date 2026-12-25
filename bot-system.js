@@ -249,11 +249,13 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   if(!picked.rowCount)return edit(customer,chat,cardMsg.message_id,'Свободные номера временно закончились. Попробуй ещё раз позже.',[[{text:'‹ Назад',callback_data:'shop_numbers'}]]);
   const p=picked.rows[0];
   const suffix=p.title.replace(/\D/g,'').slice(3);
-  const rolling=async value=>photoCard(chat,cardMsg,artUrl('/bot-art/product/anonymous_number/ANON_888'+value+'.png'),'<b>РУЛЕТКА VEYGRAM</b>\n\nПодбираем свободную комбинацию…',[[{text:'🎰 Крутим…',callback_data:'roulette_spin:'+digits}]]);
-  for(let i=0;i<5;i++){
+  // Short visual roll; the busy button is inert. Another spin starts only
+  // after the user explicitly taps the result screen button.
+  const rolling=async value=>photoCard(chat,cardMsg,artUrl('/bot-art/product/anonymous_number/ANON_888'+value+'.png'),'<b>РУЛЕТКА VEYGRAM</b>\n\nПодбираем комбинацию…',[[{text:'⏳ Подбираем номер…',callback_data:'roulette_busy'}]]);
+  for(let i=0;i<3;i++){
    const fake=String(crypto.randomInt(0,10**digits)).padStart(digits,'0');
    await rolling(fake);
-   await new Promise(resolve=>setTimeout(resolve,130+i*35));
+   if(i<2) await new Promise(resolve=>setTimeout(resolve,70));
   }
   const prices=['RUB','XTR','TON'].filter(k=>p.prices&&p.prices[k]!=null).map(k=>priceText(p.prices[k],k)).join(' / ');
   return photoCard(chat,cardMsg,artUrl('/bot-art/product/anonymous_number/ANON_888'+suffix+'.png'),'<b>ТВОЯ КОМБИНАЦИЯ</b>\n\n<code>+888 '+suffix+'</code>\n\n'+(prices?'<b>Цена:</b> '+esc(prices)+'\n\n':'')+'<i>Номер свободен. Он будет закреплён за тобой после оформления покупки.</i>',
@@ -346,7 +348,8 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   [{text:'Метка FAKE · 30 ⭐ / 30 ₽',callback_data:'mark_buy:FAKE'}],
   [{text:'‹ Назад в магазин',callback_data:'catalog'}]]);
  if(d.startsWith('mark_buy:')){const code=d.slice(9);const item=code==='CHECK'?{title:'Галочка',stars:100,rub:120}:code==='FAKE'?{title:'Метка профиля FAKE',stars:30,rub:30}:code==='SCAM'||code==='SKAM'?{title:'Метка профиля SCAM',stars:30,rub:30}:null;if(!item)return store(msg);const note=sellerContactText(item.title);return photoCard(chat,msg,artUrl('/bot-art/product/profile_decoration/'+encodeURIComponent(code)+'.png'),'<b>'+esc(item.title)+'</b>\n\n<b>Цена:</b> '+item.stars+' ⭐ / '+item.rub+' ₽\n\nОформление и выдача — вручную через продавца.',[[{text:'Связаться с продавцом',url:sellerUrl(note)}],[{text:'Назад к верификации',callback_data:'shop_verify'}],[{text:'Назад в магазин',callback_data:'catalog'}]]);}
- if(d.startsWith('roulette_spin:')){const digits=Number(d.split(':')[1]);if(digits!==4&&digits!==7)return rouletteCard(4,msg);return spinNumber(digits,msg);}
+ if(d==='roulette_busy')return;
+  if(d.startsWith('roulette_spin:')){const digits=Number(d.split(':')[1]);if(digits!==4&&digits!==7)return rouletteCard(4,msg);return spinNumber(digits,msg);}
  if(d.startsWith('blist:')){const a=d.split(':');return products(a[1],Number(a[2])||0,a[3]?Number(a[3]):null);}
  if(d.startsWith('bproduct:')){
  const productParts=d.split(':');
