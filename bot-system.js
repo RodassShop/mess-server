@@ -313,7 +313,7 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const showRequest=async r=>{
    const note=sellerContactText(r.title,paymentLabel(r.currency));
   if(adminToken&&adminId)await notify('<b>Новая заявка #'+r.id+'</b>\n'+esc(r.title)+' · '+esc(priceText(r.total,r.currency))+'\nVeygram ID: <code>'+esc(linked.id)+'</code>',[[{text:'Открыть заявку',callback_data:'botreq:'+r.id}]],['manager']);
-  return photoCard(chat,msg,artUrl('/bot-art/product/'+r.product_type+'/'+encodeURIComponent(r.code)+'.png'),'<b>Свяжись с продавцом</b>\n\nСпособ оплаты:</b> '+esc(paymentLabel(r.currency))+'\nСогласуй оплату и получение товара напрямую.',
+  return photoCard(chat,msg,artUrl('/bot-art/product/'+r.product_type+'/'+encodeURIComponent(r.code)+'.png'),'<b>Свяжись с продавцом</b>\n\nСпособ оплаты: '+esc(paymentLabel(r.currency))+'\nСогласуй оплату и получение товара напрямую.',
   [[{text:'Написать продавцу',url:sellerUrl(note)}],[{text:'‹ В магазин',callback_data:'catalog'}],[{text:'Главное меню',callback_data:'home'}]]);
  };
  if(q){
