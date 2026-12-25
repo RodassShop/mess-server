@@ -55,8 +55,8 @@ assert.ok(bot.includes("A failed edit must never create a replacement message") 
   'failed edits must not send a replacement or delete the original card');
 assert.ok(bot.includes("const ART_VERSION = '20261225-veygram-art-refresh-15'"),
   'refreshed artwork must use a new cache version');
-assert.ok(art.includes("const accent = isCheck ? '#55F0D0'") &&
-  art.includes("isNumber ? '#59D7FF'"),
+assert.ok(productArt.includes("const accent = isCheck ? '#55F0D0'") &&
+  productArt.includes("isNumber ? '#59D7FF'"),
   'cover artwork must use the refreshed Veygram palette');
 assert.ok(server.includes('productArtMatch') && server.includes('await productArt.getProductArt') &&
   server.includes('await productArt.getCoverArt'),
