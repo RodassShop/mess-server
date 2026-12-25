@@ -115,36 +115,34 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
  const payload = {chat_id:chat,message_id:messageId,text:veygramPremiumText(text),parse_mode:'HTML',
  reply_markup:kb(keyboard || [[{text:'Меню',callback_data:'home'}]])};
  try { return await api('editMessageText', payload); }
- catch (error) {
-  try { return await api('editMessageCaption', {chat_id:chat,message_id:messageId,
-   caption:veygramPremiumText(text),parse_mode:'HTML',reply_markup:payload.reply_markup}); }
-  catch {
-   // Keep one visible card if Telegram rejects both text and caption edits.
-   const replacement = await send(api,chat,text,keyboard);
-   if (messageId) await api('deleteMessage',{chat_id:chat,message_id:messageId}).catch(()=>{});
-   return replacement;
+  catch (textError) {
+   try { return await api('editMessageCaption', {chat_id:chat,message_id:messageId,
+    caption:veygramPremiumText(text),parse_mode:'HTML',reply_markup:payload.reply_markup}); }
+   catch (captionError) {
+    const message = String(captionError?.message || textError?.message || '');
+    if (/message is not modified/i.test(message)) return {ok:true,result:{message_id:messageId}};
+    // A failed edit must never create a replacement message: keep the original card.
+    console.error('Veygram single-card edit failed:',message);
+    throw captionError;
+   }
   }
- }
  }
  async function photoCard(chat, msg, photo, caption, keyboard) {
   const reply_markup = kb(keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
   const media = {type:'photo',media:photo,caption:veygramPremiumText(caption),parse_mode:'HTML'};
-  if (msg?.message_id && msg.photo?.length) {
-   try {
-    return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup});
-   } catch (error) {
-    // Never fall back to editMessageCaption here: that leaves the previous section's image in place.
-    console.error('Shop card media edit failed; replacing the card:',error.message);
+  if (msg?.message_id) {
+    if (!msg.photo?.length) throw new Error('Veygram single-card flow requires the initial bot card to be a photo.');
+    try {
+     return await customer('editMessageMedia',{chat_id:chat,message_id:msg.message_id,media,reply_markup});
+    } catch (error) {
+     const message=String(error?.message||'');
+     if (/message is not modified/i.test(message)) return {ok:true,result:{message_id:msg.message_id}};
+     console.error('Veygram single-card media edit failed:',message);
+     throw error;
+    }
    }
-  }
-  try {
-   const sent = await customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup});
-   if (msg?.message_id) await customer('deleteMessage',{chat_id:chat,message_id:msg.message_id}).catch(()=>{});
-   return sent;
-  } catch (error) {
-   console.error('Shop card photo delivery failed:',error.message);
-   return send(customer,chat,caption,keyboard || [[{text:'‹ В магазин',callback_data:'catalog'}]]);
-  }
+   // The only sendPhoto path is the first /start response; every button navigation edits it.
+   return customer('sendPhoto',{chat_id:chat,photo,caption:veygramPremiumText(caption),parse_mode:'HTML',reply_markup});
  }
  async function getCatalog() {
  const r = await pool.query(`SELECT code,title,description,price,currency,item_type,quantity_available
@@ -286,16 +284,10 @@ function createBotHandlers(pool, {customerToken, adminToken, adminId, adminPhone
   const caption='<b>'+category+'</b>\n\nВыбери один номер из списка ниже. После выбора откроется отдельная карточка с описанием и кнопкой покупки.\n\n<b>Доступно на этой странице:</b> '+r.rows.length;
   return photoCard(chat,msg,art,caption,rows);
  };
- const checkLimit=async c=>{
- await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['bot-requests:'+linked.id]);
- const n=await c.query("SELECT count(*)::int n FROM bot_purchase_requests WHERE user_id=$1 AND status IN ('contact_pending','processing')",[String(linked.id)]);
- if(n.rows[0].n>=settings.get('max_requests'))throw new Error('У тебя уже '+n.rows[0].n+' открытых заявок. Дождись их обработки или попроси продавца отменить лишние.');
- };
  const makeRequest=async(p,currency,price)=>{
  const c=await pool.connect();
  try{
  await c.query('BEGIN');
- await checkLimit(c);
  const r=await c.query('SELECT * FROM bot_products WHERE code=$1 AND active=TRUE FOR UPDATE',[p.code]);
  if(!r.rowCount)throw new Error('Товар больше недоступен.');
  const x=r.rows[0];
