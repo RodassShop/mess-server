@@ -599,8 +599,8 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && url === '/api/code') {
       const p = digits((await readBody(req)).phone);
-      if (!/^(?:[17]\d{10}|380\d{9})$/.test(p)) {
-        return json(res, 400, { error: 'Введите номер, который выдал бот авторизации Veygram.' });
+      if (!/^(?:(?:[17]\d{10}|380\d{9})|888(?:\d{4}|\d{7}))$/.test(p)) {
+        return json(res, 400, { error: 'Введите номер Veygram, выданный вам ботом.' });
       }
       if (!BOT_TOKEN) return json(res, 503, { error: 'На сервере не настроен токен бота авторизации.' });
       // PostgreSQL is authoritative: a stale in-memory phone map must never
