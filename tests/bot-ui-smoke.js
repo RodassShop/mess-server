@@ -45,6 +45,10 @@ assert.ok(bot.includes('async function photoCard') &&
   !bot.includes("replacing the card") &&
   !bot.includes("const replacement = await send"),
   'button navigation must edit the original photo card and must never replace it with a new message');
+assert.ok(bot.includes("customer('editMessageCaption'") &&
+  bot.includes("Veygram media edit used same-message caption fallback") &&
+  !/if\(!registered && \['catalog','shop_numbers'/.test(bot),
+  'shop and promo must remain navigable in the same message even when Telegram rejects media replacement');
 assert.ok(bot.includes("A failed edit must never create a replacement message") &&
   !bot.includes("await send(api,chat,text,keyboard)") &&
   !bot.includes("await customer('deleteMessage'"),
